@@ -43,9 +43,9 @@ func NewApp(th theme.Theme, client docker.Client) App {
 	h.Styles = th.Styles.Help
 	pages := []page.Page{
 		containers.New(client, th),
-		resources.New(resources.Images(th), client, th),
-		resources.New(resources.Volumes(th), client, th),
-		resources.New(resources.Networks(th), client, th),
+		resources.New(resources.Images, client, th),
+		resources.New(resources.Volumes, client, th),
+		resources.New(resources.Networks, client, th),
 	}
 	return App{client: client, theme: th, keys: defaultKeyMap(), help: h, pages: pages}
 }
@@ -90,6 +90,8 @@ func (a App) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		switch {
 		case key.Matches(msg, a.keys.Quit):
 			return a, tea.Quit
+		case key.Matches(msg, a.keys.Theme):
+			return a.nextTheme()
 		case key.Matches(msg, a.keys.Help):
 			a.help.ShowAll = !a.help.ShowAll
 			return a.resizePages(), nil
@@ -131,6 +133,30 @@ func (a App) View() tea.View {
 	v := tea.NewView(lipgloss.JoinVertical(lipgloss.Left, header, body, footer))
 	v.AltScreen = true
 	return v
+}
+
+// nextTheme switches every page to the theme after the current one.
+func (a App) nextTheme() (App, tea.Cmd) {
+	names := theme.Names()
+	next := names[0]
+	for i, n := range names {
+		if n == a.theme.Name {
+			next = names[(i+1)%len(names)]
+		}
+	}
+	th, err := theme.Get(next)
+	if err != nil {
+		return a, nil
+	}
+	a.theme = th
+	a.help.Styles = th.Styles.Help
+	cmds := make([]tea.Cmd, 0, len(a.pages))
+	for i, p := range a.pages {
+		var cmd tea.Cmd
+		a.pages[i], cmd = p.SetTheme(th)
+		cmds = append(cmds, cmd)
+	}
+	return a, tea.Batch(cmds...)
 }
 
 func (a App) footerView() string {

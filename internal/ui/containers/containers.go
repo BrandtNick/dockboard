@@ -70,11 +70,7 @@ func New(client docker.Client, th theme.Theme) Model {
 		{Title: "MEM", Width: sparkWidth + 6},
 		{Title: "STATUS", Width: 14, Flex: 1, DropOrder: 3},
 		{Title: "PORTS", Width: 8, Flex: 2, DropOrder: 2},
-	}, components.TableStyles{
-		Header:     th.Styles.TableHeader,
-		Marker:     lipgloss.NewStyle().Foreground(th.Palette.Primary),
-		SelectedBg: th.Palette.Selection,
-	})
+	}, components.TableStylesFor(th))
 	return Model{
 		client:    client,
 		styles:    th.Styles,
@@ -89,6 +85,18 @@ func New(client docker.Client, th theme.Theme) Model {
 }
 
 func (m Model) Title() string { return "Containers" }
+
+func (m Model) SetTheme(th theme.Theme) (page.Page, tea.Cmd) {
+	m.theme, m.styles, m.palette = th, th.Styles, th.Palette
+	m.table.SetStyles(components.TableStylesFor(th))
+	m.confirm.SetTheme(th)
+	components.StyleFilterInput(&m.filter, th)
+	if m.logsOpen {
+		m.logsView.SetTheme(th)
+	}
+	m.refreshRows()
+	return m, nil
+}
 
 func (m Model) CapturingInput() bool {
 	return m.confirm.IsOpen() || m.filtering || (m.logsOpen && m.logsView.CapturingInput())

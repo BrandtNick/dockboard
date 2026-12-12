@@ -95,11 +95,12 @@ const (
 )
 
 type Model struct {
-	spec   Spec
-	client docker.Client
-	th     theme.Theme
-	keys   keyMap
-	table  components.Table
+	specFor func(theme.Theme) Spec
+	spec    Spec
+	client  docker.Client
+	th      theme.Theme
+	keys    keyMap
+	table   components.Table
 
 	all     []Item
 	items   []Item // after the filter
@@ -125,13 +126,13 @@ type Model struct {
 	width, height int
 }
 
-func New(spec Spec, client docker.Client, th theme.Theme) Model {
-	table := components.NewTable(spec.Columns, components.TableStyles{
-		Header:     th.Styles.TableHeader,
-		Marker:     lipgloss.NewStyle().Foreground(th.Palette.Primary),
-		SelectedBg: th.Palette.Selection,
-	})
+// New builds a page from a spec constructor such as Images, so the spec
+// can be rebuilt when the theme changes.
+func New(specFor func(theme.Theme) Spec, client docker.Client, th theme.Theme) Model {
+	spec := specFor(th)
+	table := components.NewTable(spec.Columns, components.TableStylesFor(th))
 	return Model{
+		specFor: specFor,
 		spec:    spec,
 		client:  client,
 		th:      th,
@@ -146,6 +147,16 @@ func (m Model) Title() string { return m.spec.Title }
 
 func (m Model) Init() tea.Cmd {
 	return tea.Batch(m.load(), m.startStream(), m.fallbackTick())
+}
+
+// SetTheme restyles the page and reloads, since rows are styled on load.
+func (m Model) SetTheme(th theme.Theme) (page.Page, tea.Cmd) {
+	m.th = th
+	m.spec = m.specFor(th)
+	m.table.SetStyles(components.TableStylesFor(th))
+	m.confirm.SetTheme(th)
+	components.StyleFilterInput(&m.filter, th)
+	return m, m.load()
 }
 
 func (m Model) CapturingInput() bool { return m.confirm.IsOpen() || m.filtering }
