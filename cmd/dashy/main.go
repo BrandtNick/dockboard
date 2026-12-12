@@ -38,7 +38,11 @@ func main() {
 	if err != nil {
 		fail(1, err)
 	}
-	_, err = tea.NewProgram(ui.NewApp(th, client)).Run()
+	saveTheme := func(name string) error {
+		cfg.Theme = name
+		return config.Save(cfgPath, cfg)
+	}
+	_, err = tea.NewProgram(ui.NewApp(th, client, ui.WithThemeSaver(saveTheme))).Run()
 	_ = client.Close()
 	if err != nil {
 		fail(1, err)
