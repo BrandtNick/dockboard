@@ -44,6 +44,21 @@ func TestFromSummary(t *testing.T) {
 	}
 }
 
+func TestComposeLabels(t *testing.T) {
+	c := fromSummary(container.Summary{ID: "x", Labels: map[string]string{
+		"com.docker.compose.project":              "plan",
+		"com.docker.compose.service":              "server",
+		"com.docker.compose.project.working_dir":  "/srv/plan",
+		"com.docker.compose.project.config_files": "/srv/plan/compose.yml,/srv/plan/compose.override.yml",
+	}}).Compose
+	if c.Project != "plan" || c.Service != "server" || c.WorkingDir != "/srv/plan" || len(c.ConfigFiles) != 2 {
+		t.Fatalf("got %+v", c)
+	}
+	if got := fromSummary(container.Summary{ID: "y"}).Compose; got.Project != "" || got.ConfigFiles != nil {
+		t.Fatalf("plain container should have no compose info, got %+v", got)
+	}
+}
+
 func TestFromSummaryWithoutName(t *testing.T) {
 	c := fromSummary(container.Summary{ID: "0123456789abcdef"})
 	if c.Name != "0123456789ab" {

@@ -22,6 +22,35 @@ type Container struct {
 	Status  string
 	Ports   string
 	Created time.Time
+	Compose Compose // zero if the container is not part of a Compose project
+}
+
+// Compose is the Compose project a container belongs to, read from the
+// labels docker compose sets.
+type Compose struct {
+	Project     string
+	Service     string
+	WorkingDir  string
+	ConfigFiles []string
+}
+
+const (
+	labelProject     = "com.docker.compose.project"
+	labelService     = "com.docker.compose.service"
+	labelWorkingDir  = "com.docker.compose.project.working_dir"
+	labelConfigFiles = "com.docker.compose.project.config_files"
+)
+
+func composeFromLabels(labels map[string]string) Compose {
+	c := Compose{
+		Project:    labels[labelProject],
+		Service:    labels[labelService],
+		WorkingDir: labels[labelWorkingDir],
+	}
+	if files := labels[labelConfigFiles]; files != "" {
+		c.ConfigFiles = strings.Split(files, ",")
+	}
+	return c
 }
 
 type Event struct {
@@ -172,6 +201,7 @@ func fromSummary(s container.Summary) Container {
 		Status:  s.Status,
 		Ports:   formatPorts(s.Ports),
 		Created: time.Unix(s.Created, 0),
+		Compose: composeFromLabels(s.Labels),
 	}
 }
 
