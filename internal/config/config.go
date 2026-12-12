@@ -40,8 +40,10 @@ func Load(path string) (Config, error) {
 		return c, err
 	}
 	dec := yaml.NewDecoder(bytes.NewReader(data))
-	dec.KnownFields(true) // catch typos like "them: dark"
-	if err := dec.Decode(&c); err != nil && !errors.Is(err, io.EOF) { // EOF: empty file
+	// Reject unknown keys so typos like "them: dark" surface. An empty file
+	// decodes as io.EOF, which is fine.
+	dec.KnownFields(true)
+	if err := dec.Decode(&c); err != nil && !errors.Is(err, io.EOF) {
 		return c, fmt.Errorf("%s: %w", path, err)
 	}
 	return c, nil
