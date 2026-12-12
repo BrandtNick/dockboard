@@ -46,6 +46,15 @@ func TestLiveDaemon(t *testing.T) {
 				t.Fatalf("Stats(%s): %v", ct.Name, err)
 			}
 		}
+		lines, lerrc := c.Logs(ctx, ct.ID, 3)
+		for range 3 {
+			select {
+			case l := <-lines:
+				t.Logf("%s log %s stderr=%v %.60q", ct.Name, l.Time.Format("15:04:05"), l.Stderr, l.Text)
+			case err := <-lerrc:
+				t.Fatalf("Logs(%s): %v", ct.Name, err)
+			}
+		}
 		break
 	}
 }
