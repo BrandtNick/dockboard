@@ -16,6 +16,8 @@ type Fake struct {
 	Version string
 	// Calls records actions as "start <id>", "stop <id>", "restart <id>",
 	// "remove <id>" or "remove --force <id>".
+	// Resource calls record as "rmi <id>", "rmi --force <id>", "rmv <name>",
+	// "rmn <id>" and "prune images|volumes|networks".
 	Calls []string
 	// EventFeeds feeds events by type; "container" exists from the start.
 	EventFeeds map[string]chan docker.Event
@@ -25,6 +27,14 @@ type Fake struct {
 	StatsFeeds map[string]chan docker.Stats
 	// LogFeeds works like StatsFeeds for log lines.
 	LogFeeds map[string]chan docker.LogLine
+
+	ImageList   []docker.Image
+	ImageUsage  docker.Usage
+	VolumeList  []docker.Volume
+	VolumeUsage docker.Usage
+	NetworkList []docker.Network
+	// PruneResult is returned by every Prune call.
+	PruneResult docker.Pruned
 
 	statsOpened []string
 }
@@ -140,6 +150,59 @@ func (f *Fake) Remove(_ context.Context, id string, force bool) error {
 }
 
 func (f *Fake) Close() error { return nil }
+
+func (f *Fake) Images(context.Context) ([]docker.Image, docker.Usage, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if f.Err != nil {
+		return nil, docker.Usage{}, f.Err
+	}
+	return append([]docker.Image(nil), f.ImageList...), f.ImageUsage, nil
+}
+
+func (f *Fake) Volumes(context.Context) ([]docker.Volume, docker.Usage, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if f.Err != nil {
+		return nil, docker.Usage{}, f.Err
+	}
+	return append([]docker.Volume(nil), f.VolumeList...), f.VolumeUsage, nil
+}
+
+func (f *Fake) Networks(context.Context) ([]docker.Network, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if f.Err != nil {
+		return nil, f.Err
+	}
+	return append([]docker.Network(nil), f.NetworkList...), nil
+}
+
+func (f *Fake) RemoveImage(_ context.Context, id string, force bool) error {
+	if force {
+		return f.record("rmi --force " + id)
+	}
+	return f.record("rmi " + id)
+}
+
+func (f *Fake) RemoveVolume(_ context.Context, name string, _ bool) error {
+	return f.record("rmv " + name)
+}
+
+func (f *Fake) RemoveNetwork(_ context.Context, id string) error { return f.record("rmn " + id) }
+
+func (f *Fake) PruneImages(context.Context) (docker.Pruned, error)   { return f.prune("images") }
+func (f *Fake) PruneVolumes(context.Context) (docker.Pruned, error)  { return f.prune("volumes") }
+func (f *Fake) PruneNetworks(context.Context) (docker.Pruned, error) { return f.prune("networks") }
+
+func (f *Fake) prune(kind string) (docker.Pruned, error) {
+	if err := f.record("prune " + kind); err != nil {
+		return docker.Pruned{}, err
+	}
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return f.PruneResult, nil
+}
 
 // SetErr makes every following call fail with err (nil clears it).
 func (f *Fake) SetErr(err error) {
