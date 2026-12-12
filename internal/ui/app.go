@@ -79,6 +79,11 @@ func (a App) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		a.help.SetWidth(msg.Width)
 		return a.resizePages(), nil
 	case tea.KeyPressMsg:
+		if a.pages[a.active].CapturingInput() && !key.Matches(msg, a.keys.ForceQuit) {
+			var cmd tea.Cmd
+			a.pages[a.active], cmd = a.pages[a.active].Update(msg)
+			return a, cmd
+		}
 		switch {
 		case key.Matches(msg, a.keys.Quit):
 			return a, tea.Quit

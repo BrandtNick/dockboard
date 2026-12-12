@@ -97,6 +97,40 @@ func (s spyPage) Update(msg tea.Msg) (page.Page, tea.Cmd) {
 	return s, nil
 }
 
+type capturingPage struct{ spyPage }
+
+func (capturingPage) CapturingInput() bool { return true }
+
+func (c capturingPage) Update(msg tea.Msg) (page.Page, tea.Cmd) {
+	*c.got = append(*c.got, msg)
+	return c, nil
+}
+
+func TestCapturingPageGetsGlobalKeys(t *testing.T) {
+	a := newTestApp(t)
+	var got []tea.Msg
+	a.pages = []page.Page{capturingPage{spyPage{got: &got}}, a.pages[1]}
+
+	for _, k := range []tea.KeyPressMsg{{Code: 'q', Text: "q"}, {Code: tea.KeyTab}, {Code: '2', Text: "2"}} {
+		var cmd tea.Cmd
+		a, cmd = press(a, k)
+		if cmd != nil {
+			t.Fatalf("%q: app acted on a captured key", k.String())
+		}
+	}
+	if len(got) != 3 || a.active != 0 {
+		t.Fatalf("page got %d keys, active tab %d; want 3 keys and tab 0", len(got), a.active)
+	}
+
+	_, cmd := press(a, tea.KeyPressMsg{Code: 'c', Mod: tea.ModCtrl})
+	if cmd == nil {
+		t.Fatal("ctrl+c should still quit while a page captures input")
+	}
+	if _, ok := cmd().(tea.QuitMsg); !ok {
+		t.Fatal("ctrl+c should still quit while a page captures input")
+	}
+}
+
 func TestMessageRouting(t *testing.T) {
 	a := newTestApp(t)
 	var first, second []tea.Msg

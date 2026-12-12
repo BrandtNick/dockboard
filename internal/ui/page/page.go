@@ -19,4 +19,7 @@ type Page interface {
 	// ShortHelp and FullHelp list the page's own keys for the help bar.
 	ShortHelp() []key.Binding
 	FullHelp() [][]key.Binding
+	// CapturingInput reports that the page wants every key, for example
+	// while a dialog or text field is open. Only ctrl+c still quits.
+	CapturingInput() bool
 }
