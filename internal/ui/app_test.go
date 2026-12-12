@@ -7,6 +7,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
 
+	"github.com/BrandtNick/docker-cli-dashy/internal/docker/dockertest"
 	"github.com/BrandtNick/docker-cli-dashy/internal/theme"
 	"github.com/BrandtNick/docker-cli-dashy/internal/ui/page"
 )
@@ -17,7 +18,7 @@ func newTestApp(t *testing.T) App {
 	if err != nil {
 		t.Fatal(err)
 	}
-	return NewApp(th)
+	return NewApp(th, dockertest.New())
 }
 
 func press(a App, k tea.KeyPressMsg) (App, tea.Cmd) {

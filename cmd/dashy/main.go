@@ -8,6 +8,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/BrandtNick/docker-cli-dashy/internal/docker"
 	"github.com/BrandtNick/docker-cli-dashy/internal/theme"
 	"github.com/BrandtNick/docker-cli-dashy/internal/ui"
 )
@@ -21,7 +22,14 @@ func main() {
 		fmt.Fprintf(os.Stderr, "dashy: %v\n", err)
 		os.Exit(2)
 	}
-	if _, err := tea.NewProgram(ui.NewApp(th)).Run(); err != nil {
+	client, err := docker.New()
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "dashy: %v\n", err)
+		os.Exit(1)
+	}
+	_, err = tea.NewProgram(ui.NewApp(th, client)).Run()
+	_ = client.Close()
+	if err != nil {
 		fmt.Fprintf(os.Stderr, "dashy: %v\n", err)
 		os.Exit(1)
 	}
