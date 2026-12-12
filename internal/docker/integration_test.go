@@ -33,6 +33,30 @@ func TestLiveDaemon(t *testing.T) {
 		t.Logf("%-30s %-10s %-25s %s", ct.Name, ct.State, ct.Status, ct.Ports)
 	}
 
+	images, iu, err := c.Images(ctx)
+	if err != nil {
+		t.Fatalf("Images: %v", err)
+	}
+	t.Logf("images: %d rows, usage %+v", len(images), iu)
+	for _, im := range images {
+		t.Logf("  %s:%s size=%d containers=%d", im.Repo, im.Tag, im.Size, im.Containers)
+	}
+	vols, vu, err := c.Volumes(ctx)
+	if err != nil {
+		t.Fatalf("Volumes: %v", err)
+	}
+	t.Logf("volumes: %d, usage %+v", len(vols), vu)
+	for _, v := range vols {
+		t.Logf("  %.40s size=%d refs=%d", v.Name, v.Size, v.RefCount)
+	}
+	nets, err := c.Networks(ctx)
+	if err != nil {
+		t.Fatalf("Networks: %v", err)
+	}
+	for _, n := range nets {
+		t.Logf("  net %s %s %s containers=%d", n.Name, n.Driver, n.Subnet, n.Containers)
+	}
+
 	for _, ct := range list {
 		if ct.State != "running" {
 			continue

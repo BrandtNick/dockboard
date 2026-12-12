@@ -47,6 +47,16 @@ type Client interface {
 	Stop(ctx context.Context, id string) error
 	Restart(ctx context.Context, id string) error
 	Remove(ctx context.Context, id string, force bool) error
+
+	Images(ctx context.Context) ([]Image, Usage, error)
+	Volumes(ctx context.Context) ([]Volume, Usage, error)
+	Networks(ctx context.Context) ([]Network, error)
+	RemoveImage(ctx context.Context, id string, force bool) error
+	RemoveVolume(ctx context.Context, name string, force bool) error
+	RemoveNetwork(ctx context.Context, id string) error
+	PruneImages(ctx context.Context) (Pruned, error)
+	PruneVolumes(ctx context.Context) (Pruned, error)
+	PruneNetworks(ctx context.Context) (Pruned, error)
 	Close() error
 }
 
