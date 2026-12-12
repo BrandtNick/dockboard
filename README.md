@@ -11,7 +11,8 @@ A themed terminal dashboard for Docker. Watch containers live, read their logs, 
 - **Containers:** live list driven by Docker events, with CPU and memory sparklines and a stats panel for the selected container
 - **Actions:** start, stop, restart, delete (with confirmation) and open a shell in a container
 - **Logs:** streaming log viewer with follow, search with highlights, timestamps and line wrap
-- **Images, volumes and networks:** disk usage summaries, delete and prune, each behind a confirm dialog
+- **Images, volumes and networks:** disk usage summaries including build cache, delete, prune, prune-all and system prune, each behind a confirm dialog
+- **Bulk actions:** stop, restart or remove many containers at once, limited to the current filter
 - **Themes:** dark, light, catppuccin and dracula, switchable while running and remembered between runs
 
 ## Requirements
@@ -61,6 +62,7 @@ dashy connects the same way the `docker` CLI does: through `DOCKER_HOST` and the
 | `↑`/`k`, `↓`/`j`, `g`, `G`, `pgup`, `pgdn` | Move |
 | `s` / `x` / `r` | Start / stop / restart |
 | `d` | Delete (running containers are killed first, after confirmation) |
+| `X` / `R` / `D` | Stop all running / restart all running / remove all stopped, among the containers shown (so a filter narrows them) |
 | `e` | Shell into the container (bash if present, else sh) |
 | `l` | Open logs |
 | `p` | Show or hide the stats panel |
@@ -83,6 +85,8 @@ dashy connects the same way the `docker` CLI does: through `DOCKER_HOST` and the
 |---|---|
 | `d` | Delete the selected item |
 | `P` | Prune: dangling images, unused anonymous volumes, unused custom networks |
+| `A` | Prune all unused: every unused image, or every unused volume including named ones (Images and Volumes) |
+| `S` | System prune: stopped containers, unused networks, dangling images and build cache; volumes are kept (Images) |
 | `/`, `esc` | Filter, clear the filter |
 
 ## Configuration

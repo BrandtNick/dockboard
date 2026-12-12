@@ -99,7 +99,7 @@ Total: about 3 focused days.
 1. Compose-aware grouping with stack up/down
 2. Remote hosts via `DOCKER_HOST=ssh://...` with a context switcher
 3. Mouse support and clickable tabs
-4. Bulk "all" operations, each behind a confirm dialog that lists what will go and how much space it frees:
+4. ✅ Done: bulk "all" operations, each behind a confirm dialog that lists what will go and how much space it frees:
    - Prune all unused images, not just dangling ones (`docker image prune -a`)
    - Prune unused named volumes too (`docker volume prune -a`)
    - Remove all stopped containers, and stop or restart all running ones (optionally only those matching the current filter)
