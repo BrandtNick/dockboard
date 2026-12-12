@@ -41,6 +41,9 @@ func (m Model) panelView() string {
 }
 
 func (m Model) panelBody() string {
+	if project, ok := m.SelectedProject(); ok {
+		return m.projectPanel(project)
+	}
 	c, ok := m.Selected()
 	if !ok {
 		return ""
@@ -97,4 +100,27 @@ func (m Model) chart(label, plot string, style lipgloss.Style, width int) string
 		style.Render(plot),
 		m.styles.Muted.MaxWidth(width).Render(axis),
 	)
+}
+
+// projectPanel summarizes a Compose project when its header is selected.
+func (m Model) projectPanel(project string) string {
+	members := m.members(project)
+	var services []string
+	dir := ""
+	for _, c := range members {
+		services = append(services, c.Compose.Service)
+		if dir == "" {
+			dir = c.Compose.WorkingDir
+		}
+	}
+	lines := []string{
+		m.styles.Text.Bold(true).Render(project) + m.styles.Muted.Render("  Compose project"),
+		"",
+		m.styles.Muted.Render("services  ") + m.styles.Text.Render(strings.Join(services, ", ")),
+	}
+	if dir != "" {
+		lines = append(lines, m.styles.Muted.Render("directory ")+m.styles.Text.Render(dir))
+	}
+	lines = append(lines, "", m.styles.Muted.Render("s/x/r act on the whole stack · u compose up · d compose down · enter fold"))
+	return lipgloss.JoinVertical(lipgloss.Left, lines...)
 }

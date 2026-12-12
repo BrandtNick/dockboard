@@ -30,6 +30,11 @@ type bulkDoneMsg struct {
 	failures []string // "name: error"
 }
 
+func (m *Model) bulkStart() *bulkOp {
+	return &bulkOp{verb: "start", progress: "Starting", done: "Started",
+		run: func(ctx context.Context, c docker.Client, id string) error { return c.Start(ctx, id) }}
+}
+
 func (m *Model) bulkStop() *bulkOp {
 	return &bulkOp{verb: "stop", progress: "Stopping", done: "Stopped",
 		targets: m.shownWhere(isRunning),
@@ -62,9 +67,16 @@ func (m Model) shownWhere(match func(docker.Container) bool) []docker.Container 
 }
 
 // askBulk opens the confirm dialog for op, naming its targets.
-func (m *Model) askBulk(op *bulkOp, state string) {
+func (m *Model) askBulk(op *bulkOp, state string) { m.askBulkIn(op, state, "") }
+
+// askBulkIn is askBulk for the containers of one Compose project.
+func (m *Model) askBulkIn(op *bulkOp, state, project string) {
+	scope := m.filterNote()
+	if project != "" {
+		scope = " in " + project
+	}
 	if len(op.targets) == 0 {
-		m.setStatus(m.styles.Muted, "No "+state+" containers"+m.filterNote())
+		m.setStatus(m.styles.Muted, "No "+state+" containers"+scope)
 		return
 	}
 	names := make([]string, 0, bulkListMax)
@@ -77,6 +89,9 @@ func (m *Model) askBulk(op *bulkOp, state string) {
 	}
 	n := len(op.targets)
 	title := fmt.Sprintf("%s %d %s %s", capitalize(op.verb), n, state, plural(n, "container"))
+	if project != "" {
+		title += " in " + project
+	}
 	body := strings.Join(names, ", ") + m.filterNote() + "."
 	if op.verb == "remove" {
 		body += " This cannot be undone."

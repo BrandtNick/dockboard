@@ -63,9 +63,19 @@ func (m *Model) syncStats() tea.Cmd {
 	if m.logsOpen {
 		end = start // the list is hidden behind the log viewer
 	}
-	for i := start; i < end && len(want) < maxStreams; i++ {
-		if c := m.items[i]; c.State == "running" {
+	add := func(c docker.Container) {
+		if c.State == "running" && len(want) < maxStreams {
 			want[c.ID] = true
+		}
+	}
+	for i := start; i < end && i < len(m.rows); i++ {
+		if r := m.rows[i]; r.header {
+			// A visible header sums its members, even collapsed ones.
+			for _, c := range m.members(r.project) {
+				add(c)
+			}
+		} else {
+			add(r.c)
 		}
 	}
 

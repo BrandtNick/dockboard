@@ -47,6 +47,7 @@ type Model struct {
 	pendingDelete docker.Container
 	forceDelete   bool
 	pendingBulk   *bulkOp // set while the dialog asks about a bulk action
+	pendingDown   string  // project, while the dialog asks about compose down
 
 	all       []docker.Container // everything from the daemon; items is the filtered view
 	filter    textinput.Model
@@ -57,6 +58,12 @@ type Model struct {
 	statsGen int
 
 	showPanel bool
+
+	// rows is what the table shows: containers, grouped under Compose
+	// project headers when grouped is on.
+	rows      []listRow
+	grouped   bool
+	collapsed map[string]bool
 
 	logsView logs.Model
 	logsOpen bool
@@ -83,6 +90,8 @@ func New(client docker.Client, th theme.Theme) Model {
 		filter:    components.NewFilterInput(th, "filter by name or image"),
 		streams:   map[string]*statStream{},
 		showPanel: true,
+		grouped:   true,
+		collapsed: map[string]bool{},
 	}
 }
 
@@ -157,9 +166,18 @@ func (m Model) updateList(msg tea.Msg) (Model, tea.Cmd) {
 		if m.filtering {
 			return m, tea.Batch(m.updateFilter(msg), m.syncStats())
 		}
+		if cmd, ok := m.updateStackKey(msg); ok {
+			return m, cmd
+		}
 		switch {
 		case key.Matches(msg, m.keys.Filter):
 			return m, m.startFilter()
+		case key.Matches(msg, m.keys.Group):
+			m.toggleGrouping()
+		case key.Matches(msg, m.keys.Fold):
+			m.toggleCollapse()
+		case key.Matches(msg, m.keys.ComposeUp):
+			return m, m.composeUp()
 		case key.Matches(msg, m.keys.ClearFilter) && m.filterQuery() != "":
 			m.clearFilter()
 		case key.Matches(msg, m.keys.Panel):
@@ -201,23 +219,45 @@ func (m Model) updateList(msg tea.Msg) (Model, tea.Cmd) {
 	return m, m.syncStats()
 }
 
+// updateStackKey sends s, x, r and d on a project header to the whole stack.
+func (m *Model) updateStackKey(msg tea.KeyPressMsg) (tea.Cmd, bool) {
+	for _, k := range []struct {
+		binding key.Binding
+		action  string
+	}{
+		{m.keys.Start, "start"}, {m.keys.Stop, "stop"}, {m.keys.Restart, "restart"}, {m.keys.Delete, "delete"},
+	} {
+		if key.Matches(msg, k.binding) {
+			return m.stackKey(k.action)
+		}
+	}
+	return nil, false
+}
+
 // setItems replaces the list from the daemon and reapplies the filter.
 func (m *Model) setItems(items []docker.Container) {
 	m.all = items
 	m.applyFilter()
 }
 
-// showItems puts items in the table and keeps the same container selected
-// if it is still shown.
+// showItems puts items in the table and keeps the same row selected if it
+// is still shown.
 func (m *Model) showItems(items []docker.Container) {
-	selectedID := ""
-	if c, ok := m.Selected(); ok {
-		selectedID = c.ID
-	}
 	m.items = items
+	m.relayout()
+}
+
+// relayout rebuilds the rows (after a new list, a filter, grouping or
+// collapsing) and keeps the cursor on the same container or header.
+func (m *Model) relayout() {
+	selected := ""
+	if r, ok := m.selectedRow(); ok {
+		selected = r.key()
+	}
+	m.rows = buildRows(m.items, m.grouped, m.collapsed)
 	cursor := m.table.Cursor()
-	for i, c := range items {
-		if c.ID == selectedID {
+	for i, r := range m.rows {
+		if r.key() == selected {
 			cursor = i
 		}
 	}
@@ -225,13 +265,13 @@ func (m *Model) showItems(items []docker.Container) {
 	m.table.SetCursor(cursor)
 }
 
-// refreshRows redraws every row from m.items, for example after new stats.
+// refreshRows redraws every row, for example after new stats.
 func (m *Model) refreshRows() {
-	rows := make([][]components.Cell, len(m.items))
-	for i, c := range m.items {
-		rows[i] = m.row(c)
+	cells := make([][]components.Cell, len(m.rows))
+	for i, r := range m.rows {
+		cells[i] = m.rowCells(r)
 	}
-	m.table.SetRows(rows)
+	m.table.SetRows(cells)
 }
 
 func (m Model) row(c docker.Container) []components.Cell {
@@ -246,13 +286,14 @@ func (m Model) row(c docker.Container) []components.Cell {
 	}
 }
 
-// Selected returns the container under the cursor.
+// Selected returns the container under the cursor; false on a project
+// header.
 func (m Model) Selected() (docker.Container, bool) {
-	i := m.table.Cursor()
-	if i < 0 || i >= len(m.items) {
+	r, ok := m.selectedRow()
+	if !ok || r.header {
 		return docker.Container{}, false
 	}
-	return m.items[i], true
+	return r.c, true
 }
 
 func (m Model) SetSize(width, height int) page.Page {

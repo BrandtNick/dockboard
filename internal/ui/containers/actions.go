@@ -39,11 +39,17 @@ func (m *Model) actOnSelected(verb, progress, done string, fn func(context.Conte
 
 // act runs fn against c and reports the outcome in the status line.
 func (m *Model) act(c docker.Container, verb, progress, done string, fn func(context.Context, string) error) tea.Cmd {
-	m.setStatus(m.styles.Muted, progress+" "+c.Name+"…")
+	return m.actNamed(c.Name, verb, progress, done, callTimeout,
+		func(ctx context.Context) error { return fn(ctx, c.ID) })
+}
+
+// actNamed runs fn and reports the outcome for name in the status line.
+func (m *Model) actNamed(name, verb, progress, done string, timeout time.Duration, fn func(context.Context) error) tea.Cmd {
+	m.setStatus(m.styles.Muted, progress+" "+name+"…")
 	return func() tea.Msg {
-		ctx, cancel := context.WithTimeout(context.Background(), callTimeout)
+		ctx, cancel := context.WithTimeout(context.Background(), timeout)
 		defer cancel()
-		return actionDoneMsg{verb: verb, done: done, name: c.Name, err: fn(ctx, c.ID)}
+		return actionDoneMsg{verb: verb, done: done, name: name, err: fn(ctx)}
 	}
 }
 
@@ -75,7 +81,7 @@ func (m *Model) askDelete() {
 	if !ok {
 		return
 	}
-	m.pendingBulk = nil
+	m.pendingBulk, m.pendingDown = nil, ""
 	m.pendingDelete = c
 	m.forceDelete = c.State == "running" || c.State == "restarting" || c.State == "paused"
 	body := "Remove " + c.Name + "? This cannot be undone."
@@ -94,6 +100,10 @@ func (m *Model) handleConfirm(msg tea.KeyPressMsg) tea.Cmd {
 	if op := m.pendingBulk; op != nil {
 		m.pendingBulk = nil
 		return m.runBulk(*op)
+	}
+	if project := m.pendingDown; project != "" {
+		m.pendingDown = ""
+		return m.composeDown(project)
 	}
 	client, force := m.client, m.forceDelete
 	return m.act(m.pendingDelete, "remove", "Removing", "Removed", func(ctx context.Context, id string) error {

@@ -56,7 +56,8 @@ func (m *Model) applyFilter() {
 	}
 	var visible []docker.Container
 	for _, c := range m.all {
-		if strings.Contains(strings.ToLower(c.Name), q) || strings.Contains(strings.ToLower(c.Image), q) {
+		if strings.Contains(strings.ToLower(c.Name), q) || strings.Contains(strings.ToLower(c.Image), q) ||
+			strings.Contains(strings.ToLower(c.Compose.Project), q) {
 			visible = append(visible, c)
 		}
 	}
