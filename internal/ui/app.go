@@ -165,9 +165,7 @@ func (a App) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 func (a App) View() tea.View {
 	if a.width > 0 && (a.width < minWidth || a.height < minHeight) {
-		v := tea.NewView(a.tooSmallView())
-		v.AltScreen = true
-		return v
+		return a.screen(a.tooSmallView())
 	}
 	header := a.headerView()
 	footer := a.footerView()
@@ -177,8 +175,16 @@ func (a App) View() tea.View {
 		body = a.theme.Styles.Frame.Render(a.pages[a.active].View())
 	}
 
-	v := tea.NewView(a.withToast(lipgloss.JoinVertical(lipgloss.Left, header, body, footer)))
+	return a.screen(a.withToast(lipgloss.JoinVertical(lipgloss.Left, header, body, footer)))
+}
+
+// screen wraps content in a full-screen view painted with the theme's
+// background and text colors. The terminal's own colors come back on exit.
+func (a App) screen(content string) tea.View {
+	v := tea.NewView(content)
 	v.AltScreen = true
+	v.BackgroundColor = a.theme.Palette.Background
+	v.ForegroundColor = a.theme.Palette.Text
 	return v
 }
 

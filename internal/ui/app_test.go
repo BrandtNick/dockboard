@@ -100,6 +100,20 @@ func TestNoSaverNoSave(t *testing.T) {
 	}
 }
 
+func TestViewPaintsThemeBackground(t *testing.T) {
+	a := newTestApp(t)
+	for range len(theme.Names()) {
+		if v := a.View(); v.BackgroundColor != a.theme.Palette.Background || v.ForegroundColor != a.theme.Palette.Text {
+			t.Fatalf("%s: view colors %v/%v, want the theme's background and text", a.theme.Name, v.BackgroundColor, v.ForegroundColor)
+		}
+		a, _ = press(a, tea.KeyPressMsg{Code: 'T', Text: "T"})
+	}
+	m, _ := a.Update(tea.WindowSizeMsg{Width: 30, Height: 5})
+	if v := m.(App).View(); v.BackgroundColor != a.theme.Palette.Background {
+		t.Fatal("the too-small notice should be painted too")
+	}
+}
+
 func TestHelpToggle(t *testing.T) {
 	a, _ := press(newTestApp(t), tea.KeyPressMsg{Code: '?', Text: "?"})
 	if !a.help.ShowAll {
