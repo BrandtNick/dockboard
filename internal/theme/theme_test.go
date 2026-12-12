@@ -3,6 +3,8 @@ package theme
 import (
 	"reflect"
 	"testing"
+
+	"charm.land/lipgloss/v2"
 )
 
 func TestEveryNamedThemeResolves(t *testing.T) {
@@ -46,6 +48,29 @@ func TestStateStyles(t *testing.T) {
 	}
 	if got, want := st.State("dead").GetForeground(), th.Palette.Error; got != want {
 		t.Errorf("dead = %v, want error color %v", got, want)
+	}
+}
+
+func TestContrastText(t *testing.T) {
+	black, white := lipgloss.Color("#000000"), lipgloss.Color("#FFFFFF")
+	if got := ContrastText(lipgloss.Color("#FFFF00")); got != black {
+		t.Errorf("yellow background should get black text, got %v", got)
+	}
+	if got := ContrastText(lipgloss.Color("#1E1E5A")); got != white {
+		t.Errorf("navy background should get white text, got %v", got)
+	}
+}
+
+func TestSearchStylesDifferInEveryTheme(t *testing.T) {
+	for _, name := range Names() {
+		th, _ := Get(name)
+		hit, cur := th.Styles.SearchHit, th.Styles.SearchCurrent
+		if hit.GetBackground() == cur.GetBackground() {
+			t.Errorf("%s: current match should stand out from other matches", name)
+		}
+		if !cur.GetUnderline() {
+			t.Errorf("%s: current match should be underlined", name)
+		}
 	}
 }
 

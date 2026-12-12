@@ -179,9 +179,9 @@ func (m Model) highlight(s string, current bool) string {
 	if m.query == "" {
 		return text.Render(s)
 	}
-	hit := lipgloss.NewStyle().Foreground(m.th.Palette.Text).Background(m.th.Palette.Selection).Bold(true)
+	hit := m.th.Styles.SearchHit
 	if current {
-		hit = lipgloss.NewStyle().Foreground(lipgloss.Color("#000000")).Background(m.th.Palette.Warning).Bold(true)
+		hit = m.th.Styles.SearchCurrent
 	}
 	lower, q := strings.ToLower(s), strings.ToLower(m.query)
 	if len(lower) != len(s) || len(q) != len(m.query) {

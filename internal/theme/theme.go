@@ -34,7 +34,11 @@ type Styles struct {
 	TableHeader lipgloss.Style
 	Error       lipgloss.Style
 	Success     lipgloss.Style
-	Help        help.Styles
+	// SearchHit marks every search match; SearchCurrent marks the one
+	// the user is on. Both use solid backgrounds with readable text.
+	SearchHit     lipgloss.Style
+	SearchCurrent lipgloss.Style
+	Help          help.Styles
 
 	states       map[string]lipgloss.Style
 	defaultState lipgloss.Style
@@ -119,10 +123,13 @@ func newStyles(p Palette) Styles {
 	tab := lipgloss.NewStyle().Padding(0, 1)
 	fg := func(c color.Color) lipgloss.Style { return lipgloss.NewStyle().Foreground(c) }
 	return Styles{
-		Text:         fg(p.Text),
-		TableHeader:  fg(p.Muted).Bold(true),
-		Error:        fg(p.Error),
-		Success:      fg(p.Success),
+		Text:        fg(p.Text),
+		TableHeader: fg(p.Muted).Bold(true),
+		Error:       fg(p.Error),
+		Success:     fg(p.Success),
+		SearchHit:   lipgloss.NewStyle().Background(p.Accent).Foreground(ContrastText(p.Accent)).Bold(true),
+		SearchCurrent: lipgloss.NewStyle().Background(p.Warning).Foreground(ContrastText(p.Warning)).
+			Bold(true).Underline(true),
 		defaultState: fg(p.Muted),
 		states: map[string]lipgloss.Style{
 			"running":    fg(p.Success),
@@ -147,4 +154,14 @@ func newStyles(p Palette) Styles {
 			FullSeparator:  lipgloss.NewStyle().Foreground(p.Border),
 		},
 	}
+}
+
+// ContrastText returns black or white, whichever reads better on bg.
+func ContrastText(bg color.Color) color.Color {
+	r, g, b, _ := bg.RGBA() // 16-bit channels
+	luminance := (0.2126*float64(r) + 0.7152*float64(g) + 0.0722*float64(b)) / 0xffff
+	if luminance > 0.5 {
+		return lipgloss.Color("#000000")
+	}
+	return lipgloss.Color("#FFFFFF")
 }
