@@ -99,4 +99,9 @@ Total: about 3 focused days.
 1. Compose-aware grouping with stack up/down
 2. Remote hosts via `DOCKER_HOST=ssh://...` with a context switcher
 3. Mouse support and clickable tabs
-4. Security scanning: scan images for known CVEs with an external scanner (Trivy or Grype, whichever is on PATH), show severity counts as a column in the Images tab, and a per-image findings view. None is installed yet, so dashy should say how to install one instead of failing
+4. Bulk "all" operations, each behind a confirm dialog that lists what will go and how much space it frees:
+   - Prune all unused images, not just dangling ones (`docker image prune -a`)
+   - Prune unused named volumes too (`docker volume prune -a`)
+   - Remove all stopped containers, and stop or restart all running ones (optionally only those matching the current filter)
+   - System-wide prune of containers, images, networks and build cache in one step (`docker system prune`), with build cache shown in the disk summary
+5. Security scanning: scan images for known CVEs with an external scanner (Trivy or Grype, whichever is on PATH), show severity counts as a column in the Images tab, and a per-image findings view. None is installed yet, so dashy should say how to install one instead of failing
