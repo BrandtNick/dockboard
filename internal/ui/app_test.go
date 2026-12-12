@@ -1,6 +1,7 @@
 package ui
 
 import (
+	"errors"
 	"strings"
 	"testing"
 
@@ -71,6 +72,31 @@ func TestThemeSwitchShowsToast(t *testing.T) {
 	m, _ = a.Update(clearToastMsg{id: a.toast.id})
 	if strings.Contains(ansi.Strip(m.(App).View().Content), "Theme: light") {
 		t.Fatal("toast should clear when its timer fires")
+	}
+}
+
+func TestThemeSwitchSaves(t *testing.T) {
+	th, _ := theme.Get(theme.Default)
+	var saved []string
+	a := NewApp(th, dockertest.New(), WithThemeSaver(func(name string) error {
+		saved = append(saved, name)
+		return errors.New("read-only file system")
+	}))
+	m, _ := a.Update(tea.WindowSizeMsg{Width: 80, Height: 24})
+	a, _ = press(m.(App), tea.KeyPressMsg{Code: 'T', Text: "T"})
+
+	m, _ = a.Update(a.saveThemeCmd(a.theme.Name)())
+	if len(saved) != 1 || saved[0] != "light" {
+		t.Fatalf("saved %v, want [light]", saved)
+	}
+	if out := ansi.Strip(m.(App).View().Content); !strings.Contains(out, "not saved: read-only file system") {
+		t.Fatalf("save error should show in a toast:\n%s", out)
+	}
+}
+
+func TestNoSaverNoSave(t *testing.T) {
+	if cmd := newTestApp(t).saveThemeCmd("light"); cmd != nil {
+		t.Fatal("without a saver there should be nothing to run")
 	}
 }
 

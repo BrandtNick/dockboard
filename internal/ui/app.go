@@ -26,20 +26,34 @@ type versionMsg struct {
 
 type retryVersionMsg struct{}
 
-type App struct {
-	client  docker.Client
-	theme   theme.Theme
-	keys    keyMap
-	help    help.Model
-	pages   []page.Page
-	active  int
-	width   int
-	height  int
-	version string
-	toast   toast
+// Option configures an App.
+type Option func(*App)
+
+// WithThemeSaver makes theme switches persist through save.
+func WithThemeSaver(save func(name string) error) Option {
+	return func(a *App) { a.saveTheme = save }
 }
 
-func NewApp(th theme.Theme, client docker.Client) App {
+type themeSavedMsg struct {
+	name string
+	err  error
+}
+
+type App struct {
+	client    docker.Client
+	saveTheme func(name string) error
+	theme     theme.Theme
+	keys      keyMap
+	help      help.Model
+	pages     []page.Page
+	active    int
+	width     int
+	height    int
+	version   string
+	toast     toast
+}
+
+func NewApp(th theme.Theme, client docker.Client, opts ...Option) App {
 	h := help.New()
 	h.Styles = th.Styles.Help
 	pages := []page.Page{
@@ -48,7 +62,11 @@ func NewApp(th theme.Theme, client docker.Client) App {
 		resources.New(resources.Volumes, client, th),
 		resources.New(resources.Networks, client, th),
 	}
-	return App{client: client, theme: th, keys: defaultKeyMap(), help: h, pages: pages}
+	a := App{client: client, theme: th, keys: defaultKeyMap(), help: h, pages: pages}
+	for _, opt := range opts {
+		opt(&a)
+	}
+	return a
 }
 
 func (a App) Init() tea.Cmd {
@@ -78,6 +96,11 @@ func (a App) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return a, nil
 	case retryVersionMsg:
 		return a, a.fetchVersion()
+	case themeSavedMsg:
+		if msg.err != nil {
+			return a, a.showToast("Theme "+msg.name+" not saved: "+msg.err.Error(), true)
+		}
+		return a, nil
 	case clearToastMsg:
 		if msg.id == a.toast.id {
 			a.toast.text = ""
@@ -156,13 +179,22 @@ func (a App) nextTheme() (App, tea.Cmd) {
 	}
 	a.theme = th
 	a.help.Styles = th.Styles.Help
-	cmds := []tea.Cmd{a.showToast("Theme: "+th.Name, false)}
+	cmds := []tea.Cmd{a.showToast("Theme: "+th.Name, false), a.saveThemeCmd(th.Name)}
 	for i, p := range a.pages {
 		var cmd tea.Cmd
 		a.pages[i], cmd = p.SetTheme(th)
 		cmds = append(cmds, cmd)
 	}
 	return a, tea.Batch(cmds...)
+}
+
+// saveThemeCmd persists the theme off the UI goroutine, if a saver is set.
+func (a App) saveThemeCmd(name string) tea.Cmd {
+	save := a.saveTheme
+	if save == nil {
+		return nil
+	}
+	return func() tea.Msg { return themeSavedMsg{name: name, err: save(name)} }
 }
 
 func (a App) footerView() string {
