@@ -38,6 +38,10 @@ type Model struct {
 
 	status   status
 	connLost bool
+
+	confirm       components.Confirm
+	pendingDelete docker.Container
+	forceDelete   bool
 }
 
 func New(client docker.Client, th theme.Theme) Model {
@@ -52,12 +56,18 @@ func New(client docker.Client, th theme.Theme) Model {
 		Marker:     lipgloss.NewStyle().Foreground(th.Palette.Primary),
 		SelectedBg: th.Palette.Selection,
 	})
-	return Model{client: client, styles: th.Styles, keys: defaultKeyMap(), table: table}
+	return Model{
+		client:  client,
+		styles:  th.Styles,
+		keys:    defaultKeyMap(),
+		table:   table,
+		confirm: components.NewConfirm(th),
+	}
 }
 
 func (m Model) Title() string { return "Containers" }
 
-func (m Model) CapturingInput() bool { return false }
+func (m Model) CapturingInput() bool { return m.confirm.IsOpen() }
 
 func (m Model) Init() tea.Cmd {
 	return tea.Batch(m.load(), m.startStream(), fallbackTick())
@@ -98,13 +108,18 @@ func (m Model) Update(msg tea.Msg) (page.Page, tea.Cmd) {
 			m.status.text = ""
 		}
 	case tea.KeyPressMsg:
+		if m.confirm.IsOpen() {
+			return m, m.handleConfirm(msg)
+		}
 		switch {
+		case key.Matches(msg, m.keys.Delete):
+			m.askDelete()
 		case key.Matches(msg, m.keys.Start):
-			return m, m.act("start", "Starting", "Started", m.client.Start)
+			return m, m.actOnSelected("start", "Starting", "Started", m.client.Start)
 		case key.Matches(msg, m.keys.Stop):
-			return m, m.act("stop", "Stopping", "Stopped", m.client.Stop)
+			return m, m.actOnSelected("stop", "Stopping", "Stopped", m.client.Stop)
 		case key.Matches(msg, m.keys.Restart):
-			return m, m.act("restart", "Restarting", "Restarted", m.client.Restart)
+			return m, m.actOnSelected("restart", "Restarting", "Restarted", m.client.Restart)
 		case key.Matches(msg, m.keys.Up):
 			m.table.MoveUp(1)
 		case key.Matches(msg, m.keys.Down):
@@ -183,7 +198,11 @@ func (m Model) View() string {
 	case len(m.items) == 0:
 		return m.centered(m.styles.Muted.Render("No containers yet. Start one with docker run."))
 	}
-	return lipgloss.JoinVertical(lipgloss.Left, m.table.View(), m.statusView())
+	view := lipgloss.JoinVertical(lipgloss.Left, m.table.View(), m.statusView())
+	if m.confirm.IsOpen() {
+		return components.Overlay(view, m.confirm.View(), m.width, m.height)
+	}
+	return view
 }
 
 func (m Model) centered(s string) string {
