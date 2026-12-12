@@ -60,6 +60,9 @@ type (
 func (m *Model) syncStats() tea.Cmd {
 	want := map[string]bool{}
 	start, end := m.table.VisibleRange()
+	if m.logsOpen {
+		end = start // the list is hidden behind the log viewer
+	}
 	for i := start; i < end && len(want) < maxStreams; i++ {
 		if c := m.items[i]; c.State == "running" {
 			want[c.ID] = true
