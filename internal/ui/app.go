@@ -1,17 +1,26 @@
 package ui
 
 import (
+	"charm.land/bubbles/v2/help"
+	"charm.land/bubbles/v2/key"
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
+
+	"github.com/BrandtNick/docker-cli-dashy/internal/theme"
 )
 
 type App struct {
+	theme  theme.Theme
+	keys   keyMap
+	help   help.Model
 	width  int
 	height int
 }
 
-func NewApp() App {
-	return App{}
+func NewApp(th theme.Theme) App {
+	h := help.New()
+	h.Styles = th.Styles.Help
+	return App{theme: th, keys: defaultKeyMap(), help: h}
 }
 
 func (a App) Init() tea.Cmd {
@@ -22,29 +31,32 @@ func (a App) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	switch msg := msg.(type) {
 	case tea.WindowSizeMsg:
 		a.width, a.height = msg.Width, msg.Height
+		a.help.SetWidth(msg.Width)
 	case tea.KeyPressMsg:
-		switch msg.String() {
-		case "q", "ctrl+c":
+		switch {
+		case key.Matches(msg, a.keys.Quit):
 			return a, tea.Quit
+		case key.Matches(msg, a.keys.Help):
+			a.help.ShowAll = !a.help.ShowAll
 		}
 	}
 	return a, nil
 }
 
-var (
-	titleStyle = lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("#7D56F4"))
-	hintStyle  = lipgloss.NewStyle().Foreground(lipgloss.Color("#626262"))
-)
-
 func (a App) View() tea.View {
-	body := lipgloss.JoinVertical(lipgloss.Center,
-		titleStyle.Render("dashy"),
-		hintStyle.Render("press q to quit"),
-	)
+	st := a.theme.Styles
+	header := st.Logo.Render("dashy")
+	footer := lipgloss.NewStyle().Padding(0, 1).Render(a.help.View(a.keys))
+
+	body := st.Muted.Render("press ? for help")
 	if a.width > 0 && a.height > 0 {
-		body = lipgloss.Place(a.width, a.height, lipgloss.Center, lipgloss.Center, body)
+		frameW, frameH := st.Frame.GetFrameSize()
+		innerW := max(a.width-frameW, 0)
+		innerH := max(a.height-lipgloss.Height(header)-lipgloss.Height(footer)-frameH, 0)
+		body = st.Frame.Render(lipgloss.Place(innerW, innerH, lipgloss.Center, lipgloss.Center, body))
 	}
-	v := tea.NewView(body)
+
+	v := tea.NewView(lipgloss.JoinVertical(lipgloss.Left, header, body, footer))
 	v.AltScreen = true
 	return v
 }
