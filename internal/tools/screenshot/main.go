@@ -1,4 +1,4 @@
-// Command screenshot renders dashy against made-up demo containers and
+// Command screenshot renders dockboard against made-up demo containers and
 // writes the screen as an SVG for the README. It never talks to Docker.
 //
 //	go run ./internal/tools/screenshot          # docs/screenshot.svg

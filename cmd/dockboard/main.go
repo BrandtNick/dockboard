@@ -61,6 +61,6 @@ func pickTheme(flagValue string, cfg config.Config) string {
 }
 
 func fail(code int, err error) {
-	fmt.Fprintf(os.Stderr, "dashy: %v\n", err)
+	fmt.Fprintf(os.Stderr, "dockboard: %v\n", err)
 	os.Exit(code)
 }

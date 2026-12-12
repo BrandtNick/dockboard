@@ -224,7 +224,7 @@ func (a App) saveThemeCmd(name string) tea.Cmd {
 func (a App) tooSmallView() string {
 	st := a.theme.Styles
 	msg := lipgloss.JoinVertical(lipgloss.Center,
-		st.Logo.Render("dashy"),
+		st.Logo.Render("dockboard"),
 		st.Muted.Render(fmt.Sprintf("Terminal is %d×%d.", a.width, a.height)),
 		st.Muted.Render(fmt.Sprintf("Make it at least %d×%d.", minWidth, minHeight)),
 	)
@@ -249,7 +249,7 @@ func (a App) resizePages() App {
 
 func (a App) headerView() string {
 	st := a.theme.Styles
-	parts := []string{st.Logo.Render("dashy")}
+	parts := []string{st.Logo.Render("dockboard")}
 	for i, p := range a.pages {
 		style := st.TabInactive
 		if i == a.active {
