@@ -54,7 +54,7 @@ func TestLoadsAndRendersContainers(t *testing.T) {
 	if !strings.Contains(screen(m), "Loading") {
 		t.Fatalf("expected loading state, got:\n%s", screen(m))
 	}
-	m = run(t, m, m.Init())
+	m = run(t, m, m.load())
 	out := screen(m)
 	for _, want := range []string{"NAME", "api", "postgres:17", "● exited", "8080→80"} {
 		if !strings.Contains(out, want) {
@@ -65,7 +65,7 @@ func TestLoadsAndRendersContainers(t *testing.T) {
 
 func TestNavigation(t *testing.T) {
 	m := newModel(t, dockertest.New(api, db, cache))
-	m = run(t, m, m.Init())
+	m = run(t, m, m.load())
 	m = press(m, "jj")
 	if c, _ := m.Selected(); c.ID != cache.ID {
 		t.Fatalf("after jj selected %q, want cache", c.Name)
@@ -83,7 +83,7 @@ func TestNavigation(t *testing.T) {
 func TestReloadKeepsSelectionByID(t *testing.T) {
 	fake := dockertest.New(api, db, cache)
 	m := newModel(t, fake)
-	m = run(t, m, m.Init())
+	m = run(t, m, m.load())
 	m = press(m, "j") // db
 
 	fake.Items = []docker.Container{cache, api, db}
@@ -97,7 +97,7 @@ func TestErrorState(t *testing.T) {
 	fake := dockertest.New()
 	fake.SetErr(errors.New("permission denied"))
 	m := newModel(t, fake)
-	m = run(t, m, m.Init())
+	m = run(t, m, m.load())
 	out := screen(m)
 	if !strings.Contains(out, "Cannot reach the Docker daemon") || !strings.Contains(out, "permission denied") {
 		t.Fatalf("expected error screen, got:\n%s", out)
@@ -106,7 +106,7 @@ func TestErrorState(t *testing.T) {
 
 func TestEmptyState(t *testing.T) {
 	m := newModel(t, dockertest.New())
-	m = run(t, m, m.Init())
+	m = run(t, m, m.load())
 	if !strings.Contains(screen(m), "No containers yet") {
 		t.Fatalf("expected empty state, got:\n%s", screen(m))
 	}

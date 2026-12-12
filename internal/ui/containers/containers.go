@@ -31,6 +31,10 @@ type Model struct {
 	loaded        bool
 	err           error
 	width, height int
+
+	events         <-chan docker.Event
+	errc           <-chan error
+	refreshPending bool
 }
 
 func New(client docker.Client, th theme.Theme) Model {
@@ -50,7 +54,9 @@ func New(client docker.Client, th theme.Theme) Model {
 
 func (m Model) Title() string { return "Containers" }
 
-func (m Model) Init() tea.Cmd { return m.load() }
+func (m Model) Init() tea.Cmd {
+	return tea.Batch(m.load(), m.startStream(), fallbackTick())
+}
 
 func (m Model) load() tea.Cmd {
 	return func() tea.Msg {
@@ -62,6 +68,9 @@ func (m Model) load() tea.Cmd {
 }
 
 func (m Model) Update(msg tea.Msg) (page.Page, tea.Cmd) {
+	if next, cmd, ok := m.updateLive(msg); ok {
+		return next, cmd
+	}
 	switch msg := msg.(type) {
 	case loadedMsg:
 		m.err = msg.err
