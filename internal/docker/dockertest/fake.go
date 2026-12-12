@@ -1,0 +1,83 @@
+// Package dockertest provides an in-memory docker.Client for tests.
+package dockertest
+
+import (
+	"context"
+	"sync"
+
+	"github.com/BrandtNick/docker-cli-dashy/internal/docker"
+)
+
+type Fake struct {
+	mu      sync.Mutex
+	Items   []docker.Container
+	Err     error
+	Version string
+	// Calls records actions as "start <id>", "stop <id>", "restart <id>",
+	// "remove <id>" or "remove --force <id>".
+	Calls  []string
+	Events chan docker.Event
+}
+
+var _ docker.Client = (*Fake)(nil)
+
+func New(items ...docker.Container) *Fake {
+	return &Fake{Items: items, Version: "29.0.0-test", Events: make(chan docker.Event, 16)}
+}
+
+func (f *Fake) ServerVersion(context.Context) (string, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return f.Version, f.Err
+}
+
+func (f *Fake) Containers(context.Context) ([]docker.Container, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if f.Err != nil {
+		return nil, f.Err
+	}
+	return append([]docker.Container(nil), f.Items...), nil
+}
+
+func (f *Fake) ContainerEvents(ctx context.Context) (<-chan docker.Event, <-chan error) {
+	errc := make(chan error, 1)
+	go func() {
+		<-ctx.Done()
+		errc <- ctx.Err()
+	}()
+	return f.Events, errc
+}
+
+func (f *Fake) record(call string) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.Calls = append(f.Calls, call)
+	return f.Err
+}
+
+func (f *Fake) Start(_ context.Context, id string) error   { return f.record("start " + id) }
+func (f *Fake) Stop(_ context.Context, id string) error    { return f.record("stop " + id) }
+func (f *Fake) Restart(_ context.Context, id string) error { return f.record("restart " + id) }
+
+func (f *Fake) Remove(_ context.Context, id string, force bool) error {
+	if force {
+		return f.record("remove --force " + id)
+	}
+	return f.record("remove " + id)
+}
+
+func (f *Fake) Close() error { return nil }
+
+// SetErr makes every following call fail with err (nil clears it).
+func (f *Fake) SetErr(err error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.Err = err
+}
+
+func (f *Fake) CallLog() []string {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return append([]string(nil), f.Calls...)
+}
