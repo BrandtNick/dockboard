@@ -1,0 +1,183 @@
+// Package docker wraps the Docker SDK behind a small interface so the UI can
+// be tested against a fake.
+package docker
+
+import (
+	"context"
+	"fmt"
+	"io"
+	"slices"
+	"strings"
+	"time"
+
+	"github.com/moby/moby/api/types/container"
+	"github.com/moby/moby/api/types/events"
+	"github.com/moby/moby/client"
+)
+
+type Container struct {
+	ID      string
+	Name    string
+	Image   string
+	State   string
+	Status  string
+	Ports   string
+	Created time.Time
+}
+
+type Event struct {
+	Action string
+	ID     string
+}
+
+type Client interface {
+	ServerVersion(ctx context.Context) (string, error)
+	Containers(ctx context.Context) ([]Container, error)
+	// ContainerEvents streams container events until ctx is cancelled. The
+	// error channel receives one value when the stream ends.
+	ContainerEvents(ctx context.Context) (<-chan Event, <-chan error)
+	Start(ctx context.Context, id string) error
+	Stop(ctx context.Context, id string) error
+	Restart(ctx context.Context, id string) error
+	Remove(ctx context.Context, id string, force bool) error
+	Close() error
+}
+
+type sdkClient struct {
+	c *client.Client
+}
+
+// New connects using the standard DOCKER_HOST/DOCKER_* environment variables.
+// It does not contact the daemon; the first call does.
+func New() (Client, error) {
+	c, err := client.New(client.FromEnv)
+	if err != nil {
+		return nil, fmt.Errorf("create docker client: %w", err)
+	}
+	return sdkClient{c: c}, nil
+}
+
+func (s sdkClient) ServerVersion(ctx context.Context) (string, error) {
+	v, err := s.c.ServerVersion(ctx, client.ServerVersionOptions{})
+	if err != nil {
+		return "", err
+	}
+	return v.Version, nil
+}
+
+func (s sdkClient) Containers(ctx context.Context) ([]Container, error) {
+	res, err := s.c.ContainerList(ctx, client.ContainerListOptions{All: true})
+	if err != nil {
+		return nil, err
+	}
+	out := make([]Container, 0, len(res.Items))
+	for _, item := range res.Items {
+		out = append(out, fromSummary(item))
+	}
+	slices.SortFunc(out, func(a, b Container) int { return strings.Compare(a.Name, b.Name) })
+	return out, nil
+}
+
+func (s sdkClient) ContainerEvents(ctx context.Context) (<-chan Event, <-chan error) {
+	res := s.c.Events(ctx, client.EventsListOptions{
+		Filters: make(client.Filters).Add("type", string(events.ContainerEventType)),
+	})
+	out := make(chan Event)
+	errc := make(chan error, 1)
+	go func() {
+		defer close(out)
+		for {
+			select {
+			case m, ok := <-res.Messages:
+				if !ok {
+					errc <- io.EOF
+					return
+				}
+				select {
+				case out <- Event{Action: string(m.Action), ID: m.Actor.ID}:
+				case <-ctx.Done():
+					errc <- ctx.Err()
+					return
+				}
+			case err := <-res.Err:
+				errc <- err
+				return
+			case <-ctx.Done():
+				errc <- ctx.Err()
+				return
+			}
+		}
+	}()
+	return out, errc
+}
+
+func (s sdkClient) Start(ctx context.Context, id string) error {
+	_, err := s.c.ContainerStart(ctx, id, client.ContainerStartOptions{})
+	return err
+}
+
+func (s sdkClient) Stop(ctx context.Context, id string) error {
+	_, err := s.c.ContainerStop(ctx, id, client.ContainerStopOptions{})
+	return err
+}
+
+func (s sdkClient) Restart(ctx context.Context, id string) error {
+	_, err := s.c.ContainerRestart(ctx, id, client.ContainerRestartOptions{})
+	return err
+}
+
+func (s sdkClient) Remove(ctx context.Context, id string, force bool) error {
+	_, err := s.c.ContainerRemove(ctx, id, client.ContainerRemoveOptions{Force: force})
+	return err
+}
+
+func (s sdkClient) Close() error {
+	return s.c.Close()
+}
+
+func fromSummary(s container.Summary) Container {
+	name := s.ID
+	if len(name) > 12 {
+		name = name[:12]
+	}
+	if len(s.Names) > 0 {
+		name = strings.TrimPrefix(s.Names[0], "/")
+	}
+	return Container{
+		ID:      s.ID,
+		Name:    name,
+		Image:   s.Image,
+		State:   string(s.State),
+		Status:  s.Status,
+		Ports:   formatPorts(s.Ports),
+		Created: time.Unix(s.Created, 0),
+	}
+}
+
+// formatPorts renders ports as "8080→80, 5432, 53/udp". The same mapping
+// published on both IPv4 and IPv6 is shown once.
+func formatPorts(ports []container.PortSummary) string {
+	sorted := slices.Clone(ports)
+	slices.SortFunc(sorted, func(a, b container.PortSummary) int {
+		if a.PrivatePort != b.PrivatePort {
+			return int(a.PrivatePort) - int(b.PrivatePort)
+		}
+		return int(a.PublicPort) - int(b.PublicPort)
+	})
+	var parts []string
+	seen := map[string]bool{}
+	for _, p := range sorted {
+		s := fmt.Sprint(p.PrivatePort)
+		if p.PublicPort != 0 {
+			s = fmt.Sprintf("%d→%d", p.PublicPort, p.PrivatePort)
+		}
+		if p.Type != "" && p.Type != "tcp" {
+			s += "/" + p.Type
+		}
+		if !seen[s] {
+			seen[s] = true
+			parts = append(parts, s)
+		}
+	}
+	return strings.Join(parts, ", ")
+}
