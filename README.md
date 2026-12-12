@@ -135,4 +135,7 @@ The screenshots are rendered from made-up demo containers, not a real daemon: `g
 
 ## Roadmap
 
-See [PLAN.md](PLAN.md) for the build plan and ideas for v2, including Compose stacks, bulk prune operations and image security scanning.
+Ideas not built yet:
+
+- **Remote hosts:** connect to other daemons over `DOCKER_HOST=ssh://...`, with a switcher between Docker contexts
+- **Mouse support:** clickable tabs and rows
