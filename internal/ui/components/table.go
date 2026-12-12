@@ -19,6 +19,9 @@ type Column struct {
 	// Width is the minimum width. Flex columns share leftover space by weight.
 	Width int
 	Flex  int
+	// DropOrder lets the column hide when the table is too narrow. Higher
+	// values hide first; 0 never hides.
+	DropOrder int
 }
 
 type Cell struct {
@@ -79,6 +82,11 @@ func (t *Table) MoveDown(n int) { t.SetCursor(t.cursor + n) }
 func (t *Table) GotoTop()       { t.SetCursor(0) }
 func (t *Table) GotoBottom()    { t.SetCursor(len(t.rows) - 1) }
 
+// VisibleRange returns the indexes [start, end) of the rows on screen.
+func (t Table) VisibleRange() (start, end int) {
+	return t.offset, min(t.offset+t.visibleRows(), len(t.rows))
+}
+
 // PageSize is how many rows fit on screen, for page-up/page-down.
 func (t Table) PageSize() int { return max(t.visibleRows(), 1) }
 
@@ -119,10 +127,15 @@ func (t Table) renderRow(cells []Cell, widths []int, selected bool) string {
 	} else {
 		b.WriteString(strings.Repeat(" ", gutter))
 	}
+	first := true
 	for i, w := range widths {
-		if i > 0 {
+		if w == 0 {
+			continue // dropped for lack of room
+		}
+		if !first {
 			b.WriteString(plain.Render(strings.Repeat(" ", columnGap)))
 		}
+		first = false
 		var c Cell
 		if i < len(cells) {
 			c = cells[i]
@@ -136,16 +149,36 @@ func (t Table) renderRow(cells []Cell, widths []int, selected bool) string {
 	return row
 }
 
-// columnWidths gives each column its minimum width, then shares any leftover
-// space among flex columns by weight. The last flex column takes the rounding
-// remainder so the row fills total exactly.
+// columnWidths gives each column its minimum width, hiding droppable columns
+// (width 0) until the rest fit. Leftover space is shared among flex columns
+// by weight; the last flex column takes the rounding remainder so the row
+// fills total exactly.
 func columnWidths(cols []Column, total int) []int {
+	shown := make([]bool, len(cols))
+	for i := range cols {
+		shown[i] = true
+	}
+	for minWidth(cols, shown) > total {
+		drop := -1
+		for i, c := range cols {
+			if shown[i] && c.DropOrder > 0 && (drop < 0 || c.DropOrder >= cols[drop].DropOrder) {
+				drop = i
+			}
+		}
+		if drop < 0 {
+			break
+		}
+		shown[drop] = false
+	}
+
 	widths := make([]int, len(cols))
-	used := columnGap * max(len(cols)-1, 0)
+	used := minWidth(cols, shown)
 	flexSum, lastFlex := 0, -1
 	for i, c := range cols {
+		if !shown[i] {
+			continue
+		}
 		widths[i] = c.Width
-		used += c.Width
 		if c.Flex > 0 {
 			flexSum += c.Flex
 			lastFlex = i
@@ -157,7 +190,7 @@ func columnWidths(cols []Column, total int) []int {
 	}
 	given := 0
 	for i, c := range cols {
-		if c.Flex > 0 && i != lastFlex {
+		if shown[i] && c.Flex > 0 && i != lastFlex {
 			share := extra * c.Flex / flexSum
 			widths[i] += share
 			given += share
@@ -165,4 +198,16 @@ func columnWidths(cols []Column, total int) []int {
 	}
 	widths[lastFlex] += extra - given
 	return widths
+}
+
+// minWidth is the room the shown columns need at their minimum widths.
+func minWidth(cols []Column, shown []bool) int {
+	sum, n := 0, 0
+	for i, c := range cols {
+		if shown[i] {
+			sum += c.Width
+			n++
+		}
+	}
+	return sum + columnGap*max(n-1, 0)
 }
