@@ -28,6 +28,7 @@ func Images(th theme.Theme) Spec {
 			{Title: "SIZE", Width: 7},
 			{Title: "CREATED", Width: 14, DropOrder: 2},
 			{Title: "IN USE", Width: 8, DropOrder: 1},
+			{Title: "VULNS", Width: 12},
 		},
 		Load: func(ctx context.Context, c docker.Client) ([]Item, string, error) {
 			imgs, usage, err := c.Images(ctx)
@@ -62,6 +63,7 @@ func Images(th theme.Theme) Spec {
 				count, plural(count, "image"), metrics.Bytes(uint64(size)))
 		},
 		SystemPrune: true,
+		Scan:        true,
 	}
 }
 
@@ -87,6 +89,7 @@ func imageItem(im docker.Image, st theme.Styles, p theme.Palette, now time.Time)
 		{Text: metrics.Bytes(uint64(max(im.Size, 0))), Style: st.Text},
 		{Text: metrics.Ago(im.Created, now), Style: st.Muted},
 		inUseCell(im.Containers, st),
+		{}, // VULNS, filled in by the page
 	}
 	return it
 }

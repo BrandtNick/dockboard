@@ -15,6 +15,7 @@ import (
 
 	"github.com/BrandtNick/docker-cli-dashy/internal/docker"
 	"github.com/BrandtNick/docker-cli-dashy/internal/metrics"
+	"github.com/BrandtNick/docker-cli-dashy/internal/scan"
 	"github.com/BrandtNick/docker-cli-dashy/internal/theme"
 	"github.com/BrandtNick/docker-cli-dashy/internal/ui/components"
 	"github.com/BrandtNick/docker-cli-dashy/internal/ui/page"
@@ -62,6 +63,9 @@ type Spec struct {
 	PruneAllBody func(count int, size int64) string
 	// SystemPrune enables docker system prune on this page (key S).
 	SystemPrune bool
+	// Scan enables vulnerability scans (keys v and enter). The last column
+	// must be the VULNS column; the page fills it in.
+	Scan bool
 }
 
 // Every async message carries the page title, because all pages receive
@@ -139,6 +143,11 @@ type Model struct {
 	statusStyle lipgloss.Style
 	statusID    int
 
+	// Scan results by item ID, shared by an image's tag rows.
+	reports  map[string]scan.Report
+	scanning map[string]bool
+	findings *findings // open findings list, if any
+
 	width, height int
 }
 
@@ -148,14 +157,16 @@ func New(specFor func(theme.Theme) Spec, client docker.Client, th theme.Theme) M
 	spec := specFor(th)
 	table := components.NewTable(spec.Columns, components.TableStylesFor(th))
 	return Model{
-		specFor: specFor,
-		spec:    spec,
-		client:  client,
-		th:      th,
-		keys:    defaultKeyMap(),
-		table:   table,
-		confirm: components.NewConfirm(th),
-		filter:  components.NewFilterInput(th, "filter "+spec.Noun+"s"),
+		specFor:  specFor,
+		spec:     spec,
+		client:   client,
+		th:       th,
+		keys:     defaultKeyMap(),
+		table:    table,
+		confirm:  components.NewConfirm(th),
+		filter:   components.NewFilterInput(th, "filter "+spec.Noun+"s"),
+		reports:  map[string]scan.Report{},
+		scanning: map[string]bool{},
 	}
 }
 
@@ -175,7 +186,9 @@ func (m Model) SetTheme(th theme.Theme) (page.Page, tea.Cmd) {
 	return m, m.load()
 }
 
-func (m Model) CapturingInput() bool { return m.confirm.IsOpen() || m.filtering }
+func (m Model) CapturingInput() bool {
+	return m.confirm.IsOpen() || m.filtering || m.findings != nil
+}
 
 func (m Model) load() tea.Cmd {
 	spec, client := m.spec, m.client
@@ -239,6 +252,8 @@ func owner(msg tea.Msg) string {
 		return msg.owner
 	case clearStatusMsg:
 		return msg.owner
+	case scanDoneMsg:
+		return msg.owner
 	}
 	return ""
 }
@@ -288,6 +303,8 @@ func (m Model) Update(msg tea.Msg) (page.Page, tea.Cmd) {
 		if msg.id == m.statusID {
 			m.status = ""
 		}
+	case scanDoneMsg:
+		return m, m.handleScanDone(msg)
 	case tea.KeyPressMsg:
 		return m.updateKey(msg)
 	}
@@ -295,6 +312,10 @@ func (m Model) Update(msg tea.Msg) (page.Page, tea.Cmd) {
 }
 
 func (m Model) updateKey(msg tea.KeyPressMsg) (page.Page, tea.Cmd) {
+	if m.findings != nil {
+		m.updateFindings(msg)
+		return m, nil
+	}
 	if m.confirm.IsOpen() {
 		var res components.ConfirmResult
 		m.confirm, res = m.confirm.Update(msg)
@@ -326,6 +347,10 @@ func (m Model) updateKey(msg tea.KeyPressMsg) (page.Page, tea.Cmd) {
 		}
 		m.pending = pendingPruneAll
 		m.confirm.Open("Prune all unused "+m.spec.Noun+"s", m.spec.PruneAllBody(count, size), "prune all")
+	case key.Matches(msg, m.keys.Scan) && m.spec.Scan:
+		return m, m.startScan()
+	case key.Matches(msg, m.keys.Findings) && m.spec.Scan:
+		m.openFindings()
 	case key.Matches(msg, m.keys.SystemPrune) && m.spec.SystemPrune:
 		m.pending = pendingSystemPrune
 		m.confirm.Open("System prune", systemPruneBody, "prune")
@@ -492,6 +517,9 @@ func (m *Model) applyFilter() {
 	cursor := m.table.Cursor()
 	for i, it := range m.items {
 		rows[i] = it.Cells
+		if m.spec.Scan && len(it.Cells) > 0 {
+			rows[i] = append(append([]components.Cell(nil), it.Cells[:len(it.Cells)-1]...), m.vulnCell(it))
+		}
 		if it.Key+"\x00"+it.Label == selected {
 			cursor = i
 		}
@@ -512,6 +540,7 @@ func (m Model) SetSize(width, height int) page.Page {
 	m.width, m.height = width, height
 	m.table.SetSize(width, max(height-2, 0)) // summary line and status line
 	m.filter.SetWidth(max(width-3, 1))
+	m.sizeFindings()
 	return m
 }
 
@@ -540,6 +569,9 @@ func (m Model) View() string {
 		st.Muted.MaxWidth(m.width).Render(m.summary), list, m.bottomLine())
 	if m.confirm.IsOpen() {
 		return components.Overlay(view, m.confirm.View(), m.width, m.height)
+	}
+	if m.findings != nil {
+		return components.Overlay(view, m.findingsView(), m.width, m.height)
 	}
 	return view
 }

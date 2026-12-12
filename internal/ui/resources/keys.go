@@ -18,6 +18,8 @@ type keyMap struct {
 	Prune       key.Binding
 	PruneAll    key.Binding
 	SystemPrune key.Binding
+	Scan        key.Binding
+	Findings    key.Binding
 	Filter      key.Binding
 	ClearFilter key.Binding
 }
@@ -34,6 +36,8 @@ func defaultKeyMap() keyMap {
 		Prune:       key.NewBinding(key.WithKeys("P"), key.WithHelp("P", "prune")),
 		PruneAll:    key.NewBinding(key.WithKeys("A"), key.WithHelp("A", "prune all unused")),
 		SystemPrune: key.NewBinding(key.WithKeys("S"), key.WithHelp("S", "system prune")),
+		Scan:        key.NewBinding(key.WithKeys("v"), key.WithHelp("v", "scan for vulnerabilities")),
+		Findings:    key.NewBinding(key.WithKeys("enter"), key.WithHelp("enter", "show findings")),
 		Filter:      key.NewBinding(key.WithKeys("/"), key.WithHelp("/", "filter")),
 		ClearFilter: key.NewBinding(key.WithKeys("esc"), key.WithHelp("esc", "clear filter")),
 	}
@@ -51,6 +55,9 @@ func (m Model) FullHelp() [][]key.Binding {
 	}
 	if m.spec.SystemPrune {
 		actions = append(actions, k.SystemPrune)
+	}
+	if m.spec.Scan {
+		actions = append(actions, k.Scan, k.Findings)
 	}
 	return [][]key.Binding{
 		{k.Up, k.Down, k.PageUp, k.PageDown, k.Top, k.Bottom},
