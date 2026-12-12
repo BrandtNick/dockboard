@@ -35,6 +35,9 @@ type Model struct {
 	events         <-chan docker.Event
 	errc           <-chan error
 	refreshPending bool
+
+	status   status
+	connLost bool
 }
 
 func New(client docker.Client, th theme.Theme) Model {
@@ -74,12 +77,32 @@ func (m Model) Update(msg tea.Msg) (page.Page, tea.Cmd) {
 	switch msg := msg.(type) {
 	case loadedMsg:
 		m.err = msg.err
-		if msg.err == nil {
+		switch {
+		case msg.err == nil:
 			m.loaded = true
 			m.setItems(msg.items)
+			if m.connLost {
+				m.connLost = false
+				m.status = status{id: m.status.id + 1}
+			}
+		case m.loaded:
+			m.connLost = true
+			m.setStatus(m.styles.Error, "✗ Lost connection to Docker: "+msg.err.Error())
+		}
+	case actionDoneMsg:
+		return m, m.handleActionDone(msg)
+	case clearStatusMsg:
+		if msg.id == m.status.id {
+			m.status.text = ""
 		}
 	case tea.KeyPressMsg:
 		switch {
+		case key.Matches(msg, m.keys.Start):
+			return m, m.act("start", "Starting", "Started", m.client.Start)
+		case key.Matches(msg, m.keys.Stop):
+			return m, m.act("stop", "Stopping", "Stopped", m.client.Stop)
+		case key.Matches(msg, m.keys.Restart):
+			return m, m.act("restart", "Restarting", "Restarted", m.client.Restart)
 		case key.Matches(msg, m.keys.Up):
 			m.table.MoveUp(1)
 		case key.Matches(msg, m.keys.Down):
@@ -138,7 +161,7 @@ func (m Model) Selected() (docker.Container, bool) {
 
 func (m Model) SetSize(width, height int) page.Page {
 	m.width, m.height = width, height
-	m.table.SetSize(width, height)
+	m.table.SetSize(width, max(height-1, 0)) // last line is the status line
 	return m
 }
 
@@ -158,7 +181,7 @@ func (m Model) View() string {
 	case len(m.items) == 0:
 		return m.centered(m.styles.Muted.Render("No containers yet. Start one with docker run."))
 	}
-	return m.table.View()
+	return lipgloss.JoinVertical(lipgloss.Left, m.table.View(), m.statusView())
 }
 
 func (m Model) centered(s string) string {
