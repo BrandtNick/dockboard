@@ -2,6 +2,7 @@ package ui
 
 import (
 	"context"
+	"fmt"
 	"strings"
 	"time"
 
@@ -17,7 +18,14 @@ import (
 	"github.com/BrandtNick/docker-cli-dashy/internal/ui/resources"
 )
 
-const versionRetry = 5 * time.Second
+const (
+	versionRetry = 5 * time.Second
+	// healthPeriod is how often a connected app re-checks the daemon, so the
+	// header notices when it goes away.
+	healthPeriod = 15 * time.Second
+	minWidth     = 60
+	minHeight    = 12
+)
 
 type versionMsg struct {
 	version string
@@ -50,6 +58,8 @@ type App struct {
 	width     int
 	height    int
 	version   string
+	connected bool
+	checked   bool // at least one version check has finished
 	toast     toast
 }
 
@@ -89,11 +99,14 @@ func (a App) fetchVersion() tea.Cmd {
 func (a App) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	switch msg := msg.(type) {
 	case versionMsg:
+		a.checked, a.connected = true, msg.err == nil
+		wait := healthPeriod
 		if msg.err != nil {
-			return a, tea.Tick(versionRetry, func(time.Time) tea.Msg { return retryVersionMsg{} })
+			wait = versionRetry
+		} else {
+			a.version = msg.version
 		}
-		a.version = msg.version
-		return a, nil
+		return a, tea.Tick(wait, func(time.Time) tea.Msg { return retryVersionMsg{} })
 	case retryVersionMsg:
 		return a, a.fetchVersion()
 	case themeSavedMsg:
@@ -151,6 +164,11 @@ func (a App) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 }
 
 func (a App) View() tea.View {
+	if a.width > 0 && (a.width < minWidth || a.height < minHeight) {
+		v := tea.NewView(a.tooSmallView())
+		v.AltScreen = true
+		return v
+	}
 	header := a.headerView()
 	footer := a.footerView()
 
@@ -197,6 +215,17 @@ func (a App) saveThemeCmd(name string) tea.Cmd {
 	return func() tea.Msg { return themeSavedMsg{name: name, err: save(name)} }
 }
 
+func (a App) tooSmallView() string {
+	st := a.theme.Styles
+	msg := lipgloss.JoinVertical(lipgloss.Center,
+		st.Logo.Render("dashy"),
+		st.Muted.Render(fmt.Sprintf("Terminal is %d×%d.", a.width, a.height)),
+		st.Muted.Render(fmt.Sprintf("Make it at least %d×%d.", minWidth, minHeight)),
+	)
+	return lipgloss.Place(a.width, a.height, lipgloss.Center, lipgloss.Center,
+		lipgloss.NewStyle().MaxWidth(a.width).Render(msg))
+}
+
 func (a App) footerView() string {
 	return lipgloss.NewStyle().Padding(0, 1).Render(a.help.View(pageKeys{page: a.pages[a.active], global: a.keys}))
 }
@@ -223,10 +252,15 @@ func (a App) headerView() string {
 		parts = append(parts, style.Render(p.Title()))
 	}
 	left := lipgloss.JoinHorizontal(lipgloss.Top, parts...)
-	if a.version == "" {
+	var right string
+	switch {
+	case a.checked && !a.connected:
+		right = st.Error.Padding(0, 1).Render("● docker unreachable")
+	case a.version != "":
+		right = st.Muted.Padding(0, 1).Render("docker " + a.version)
+	default:
 		return left
 	}
-	right := st.Muted.Padding(0, 1).Render("docker " + a.version)
 	gap := a.width - lipgloss.Width(left) - lipgloss.Width(right)
 	if gap < 1 {
 		return left

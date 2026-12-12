@@ -224,6 +224,36 @@ func TestHeaderShowsDockerVersion(t *testing.T) {
 	}
 }
 
+func TestHeaderShowsUnreachableDaemon(t *testing.T) {
+	m, _ := newTestApp(t).Update(tea.WindowSizeMsg{Width: 80, Height: 24})
+	a := m.(App)
+	if strings.Contains(ansi.Strip(a.headerView()), "unreachable") {
+		t.Fatal("should not claim unreachable before the first check")
+	}
+	m, cmd := a.Update(versionMsg{err: errors.New("connection refused")})
+	if !strings.Contains(ansi.Strip(m.(App).headerView()), "● docker unreachable") {
+		t.Fatalf("header: %q", ansi.Strip(m.(App).headerView()))
+	}
+	if cmd == nil {
+		t.Fatal("a failed check should schedule a retry")
+	}
+	m, _ = m.(App).Update(versionMsg{version: "29.1.0"})
+	if h := ansi.Strip(m.(App).headerView()); !strings.Contains(h, "docker 29.1.0") || strings.Contains(h, "unreachable") {
+		t.Fatalf("header after reconnect: %q", h)
+	}
+}
+
+func TestTooSmallTerminal(t *testing.T) {
+	m, _ := newTestApp(t).Update(tea.WindowSizeMsg{Width: 50, Height: 10})
+	out := m.(App).View().Content
+	if !strings.Contains(ansi.Strip(out), "Terminal is 50×10.") {
+		t.Fatalf("expected too-small notice:\n%s", ansi.Strip(out))
+	}
+	if w, h := lipgloss.Width(out), lipgloss.Height(out); w != 50 || h != 10 {
+		t.Fatalf("notice is %dx%d, want 50x10", w, h)
+	}
+}
+
 func TestViewFillsWindow(t *testing.T) {
 	m, _ := newTestApp(t).Update(tea.WindowSizeMsg{Width: 80, Height: 24})
 	out := m.(App).View().Content
