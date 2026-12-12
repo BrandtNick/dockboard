@@ -6,7 +6,9 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
 
+	"github.com/BrandtNick/docker-cli-dashy/internal/docker"
 	"github.com/BrandtNick/docker-cli-dashy/internal/theme"
+	"github.com/BrandtNick/docker-cli-dashy/internal/ui/containers"
 	"github.com/BrandtNick/docker-cli-dashy/internal/ui/page"
 )
 
@@ -20,11 +22,11 @@ type App struct {
 	height int
 }
 
-func NewApp(th theme.Theme) App {
+func NewApp(th theme.Theme, client docker.Client) App {
 	h := help.New()
 	h.Styles = th.Styles.Help
-	var pages []page.Page
-	for _, title := range []string{"Containers", "Images", "Volumes", "Networks"} {
+	pages := []page.Page{containers.New(client, th)}
+	for _, title := range []string{"Images", "Volumes", "Networks"} {
 		pages = append(pages, placeholderPage{title: title, styles: th.Styles})
 	}
 	return App{theme: th, keys: defaultKeyMap(), help: h, pages: pages}
