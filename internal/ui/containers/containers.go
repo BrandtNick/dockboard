@@ -73,6 +73,7 @@ func New(client docker.Client, th theme.Theme) Model {
 	}, components.TableStylesFor(th))
 	return Model{
 		client:    client,
+		theme:     th,
 		styles:    th.Styles,
 		palette:   th.Palette,
 		keys:      defaultKeyMap(),

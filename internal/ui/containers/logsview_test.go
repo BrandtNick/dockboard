@@ -9,6 +9,7 @@ import (
 
 	"github.com/BrandtNick/docker-cli-dashy/internal/docker"
 	"github.com/BrandtNick/docker-cli-dashy/internal/docker/dockertest"
+	"github.com/BrandtNick/docker-cli-dashy/internal/theme"
 )
 
 var escKey = tea.KeyPressMsg{Code: tea.KeyEscape}
@@ -66,6 +67,26 @@ func TestLogsShowStreamedLines(t *testing.T) {
 	m, _ = update(m, wait())
 	if !strings.Contains(screen(m), "server started") {
 		t.Fatalf("log line not shown:\n%s", screen(m))
+	}
+}
+
+// Regression: the page once opened the viewer with an empty theme, so logs
+// had no colors and search matches were not highlighted.
+func TestLogSearchHighlightedThroughPage(t *testing.T) {
+	fake := dockertest.New(api)
+	feed := make(chan docker.LogLine, 1)
+	fake.LogFeeds["a1"] = feed
+	feed <- docker.LogLine{Text: "GET /health 200"}
+	m, _ := loaded(t, fake)
+
+	m, cmd := update(m, tea.KeyPressMsg{Code: 'l', Text: "l"})
+	m, wait := update(m, cmd())
+	m, _ = update(m, wait())
+	m = press(m, "/health")
+
+	th, _ := theme.Get(theme.Default)
+	if want := th.Styles.SearchHit.Render("health"); !strings.Contains(m.View(), want) {
+		t.Fatalf("match is not highlighted with the theme's search style:\n%q", m.View())
 	}
 }
 
