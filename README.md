@@ -14,12 +14,14 @@ A themed terminal dashboard for Docker. Watch containers live, read their logs, 
 - **Logs:** streaming log viewer with follow, search with highlights, timestamps and line wrap
 - **Images, volumes and networks:** disk usage summaries including build cache, delete, prune, prune-all and system prune, each behind a confirm dialog
 - **Bulk actions:** stop, restart or remove many containers at once, limited to the current filter
+- **Security scanning:** scan images with Trivy or Grype and see severity counts per image and the full findings
 - **Themes:** dark, light, catppuccin and dracula, switchable while running and remembered between runs
 
 ## Requirements
 
 - Docker with a reachable daemon (local socket or `DOCKER_HOST`)
-- The `docker` CLI on your `PATH`, only for opening shells
+- The `docker` CLI on your `PATH`, only for opening shells and Compose actions
+- [Trivy](https://trivy.dev) or [Grype](https://github.com/anchore/grype) on your `PATH`, only for vulnerability scans
 - Go 1.27 or newer to build
 
 ## Install
@@ -92,6 +94,7 @@ dashy connects the same way the `docker` CLI does: through `DOCKER_HOST` and the
 | `P` | Prune: dangling images, unused anonymous volumes, unused custom networks |
 | `A` | Prune all unused: every unused image, or every unused volume including named ones (Images and Volumes) |
 | `S` | System prune: stopped containers, unused networks, dangling images and build cache; volumes are kept (Images) |
+| `v` / `enter` | Scan the image for known vulnerabilities / show the findings (Images) |
 | `/`, `esc` | Filter, clear the filter |
 
 ## Configuration
