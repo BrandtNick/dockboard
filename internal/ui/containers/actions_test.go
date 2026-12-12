@@ -8,6 +8,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/BrandtNick/docker-cli-dashy/internal/docker"
 	"github.com/BrandtNick/docker-cli-dashy/internal/docker/dockertest"
 )
 
@@ -93,6 +94,64 @@ func TestLostConnectionKeepsListAndRecovers(t *testing.T) {
 	m = run(t, m, m.load())
 	if strings.Contains(screen(m), "Lost connection") {
 		t.Fatalf("status should clear after reconnecting:\n%s", screen(m))
+	}
+}
+
+func TestDeleteAsksFirst(t *testing.T) {
+	fake := dockertest.New(api, cache)
+	m := newModel(t, fake)
+	m = run(t, m, m.load())
+	m = press(m, "j") // cache, exited
+
+	m = press(m, "d")
+	if !m.CapturingInput() || !strings.Contains(screen(m), "Remove cache?") {
+		t.Fatalf("expected confirm dialog:\n%s", screen(m))
+	}
+	m = press(m, "n")
+	if m.CapturingInput() || len(fake.CallLog()) != 0 {
+		t.Fatalf("cancel should close the dialog without calls, got %v", fake.CallLog())
+	}
+
+	m = press(m, "d")
+	m, msg := pressAndRun(t, m, 'y')
+	if !slices.Equal(fake.CallLog(), []string{"remove c3"}) {
+		t.Fatalf("calls %v, want [remove c3]", fake.CallLog())
+	}
+	next, _ := m.Update(msg)
+	if !strings.Contains(screen(next.(Model)), "✓ Removed cache") {
+		t.Fatalf("status missing success:\n%s", screen(next.(Model)))
+	}
+}
+
+func TestDeleteRunningForces(t *testing.T) {
+	fake := dockertest.New(api)
+	m := newModel(t, fake)
+	m = run(t, m, m.load())
+
+	m = press(m, "d")
+	if !strings.Contains(screen(m), "api is running") {
+		t.Fatalf("dialog should warn the container is running:\n%s", screen(m))
+	}
+	_, _ = pressAndRun(t, m, 'y')
+	if !slices.Equal(fake.CallLog(), []string{"remove --force a1"}) {
+		t.Fatalf("calls %v, want [remove --force a1]", fake.CallLog())
+	}
+}
+
+func TestDeleteTargetsContainerChosenAtPrompt(t *testing.T) {
+	fake := dockertest.New(api, cache)
+	m := newModel(t, fake)
+	m = run(t, m, m.load())
+	m = press(m, "jd") // ask about cache
+
+	// A live refresh reorders the list while the dialog is open.
+	fake.Items = []docker.Container{cache, api}
+	m = run(t, m, m.load())
+	m = press(m, "g")
+
+	_, _ = pressAndRun(t, m, 'y')
+	if !slices.Equal(fake.CallLog(), []string{"remove c3"}) {
+		t.Fatalf("calls %v, want [remove c3]", fake.CallLog())
 	}
 }
 

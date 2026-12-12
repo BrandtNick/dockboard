@@ -12,6 +12,7 @@ type keyMap struct {
 	Start    key.Binding
 	Stop     key.Binding
 	Restart  key.Binding
+	Delete   key.Binding
 }
 
 func defaultKeyMap() keyMap {
@@ -25,17 +26,18 @@ func defaultKeyMap() keyMap {
 		Start:    key.NewBinding(key.WithKeys("s"), key.WithHelp("s", "start")),
 		Stop:     key.NewBinding(key.WithKeys("x"), key.WithHelp("x", "stop")),
 		Restart:  key.NewBinding(key.WithKeys("r"), key.WithHelp("r", "restart")),
+		Delete:   key.NewBinding(key.WithKeys("d"), key.WithHelp("d", "delete")),
 	}
 }
 
 func (m Model) ShortHelp() []key.Binding {
-	return []key.Binding{m.keys.Start, m.keys.Stop, m.keys.Restart}
+	return []key.Binding{m.keys.Start, m.keys.Stop, m.keys.Restart, m.keys.Delete}
 }
 
 func (m Model) FullHelp() [][]key.Binding {
 	k := m.keys
 	return [][]key.Binding{
 		{k.Up, k.Down, k.PageUp, k.PageDown, k.Top, k.Bottom},
-		{k.Start, k.Stop, k.Restart},
+		{k.Start, k.Stop, k.Restart, k.Delete},
 	}
 }
