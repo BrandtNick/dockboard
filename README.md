@@ -55,6 +55,7 @@ dashy connects the same way the `docker` CLI does: through `DOCKER_HOST` and the
 | `tab` / `shift+tab` | Next / previous tab |
 | `1`–`4` | Jump to a tab |
 | `T` | Next theme (saved to the config file) |
+| `o` / `O` | Sort by the next column / reverse the sort (the sorted column shows ▲ or ▼) |
 | `?` | Full help |
 | `q`, `ctrl+c` | Quit |
 

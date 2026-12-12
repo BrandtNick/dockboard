@@ -15,7 +15,7 @@
 <text x="944.0" y="63.5" fill="#8C99B3" textLength="109.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">docker 29.1.0</text>
 <text x="20.0" y="81.5" fill="#4C566A" textLength="1041.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve">╭──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮</text>
 <text x="20.0" y="99.5" fill="#4C566A" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
-<text x="45.2" y="99.5" fill="#8C99B3" font-weight="bold" textLength="33.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve">NAME</text>
+<text x="45.2" y="99.5" fill="#8C99B3" font-weight="bold" textLength="50.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">NAME ▲</text>
 <text x="230.0" y="99.5" fill="#8C99B3" font-weight="bold" textLength="42.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">IMAGE</text>
 <text x="414.8" y="99.5" fill="#8C99B3" font-weight="bold" textLength="42.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">STATE</text>
 <text x="532.4" y="99.5" fill="#8C99B3" font-weight="bold" textLength="25.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">CPU</text>
@@ -163,33 +163,33 @@
 <text x="767.6" y="207.5" fill="#8C99B3" textLength="84.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Up 3 hours</text>
 <text x="1053.2" y="207.5" fill="#4C566A" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
 <text x="20.0" y="225.5" fill="#4C566A" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
-<text x="45.2" y="225.5" fill="#ECEFF4" textLength="58.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">grafana</text>
-<text x="230.0" y="225.5" fill="#8C99B3" textLength="168.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">grafana/grafana:11.4</text>
-<text x="414.8" y="225.5" fill="#A3BE8C" textLength="75.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve">● running</text>
-<rect x="532.4" y="227.8" width="8.6" height="2.5" fill="#A3BE8C"/>
-<rect x="540.8" y="227.8" width="8.6" height="2.5" fill="#A3BE8C"/>
-<rect x="549.2" y="227.8" width="8.6" height="2.5" fill="#A3BE8C"/>
-<rect x="557.6" y="227.8" width="8.6" height="2.5" fill="#A3BE8C"/>
-<rect x="566.0" y="225.5" width="8.6" height="4.7" fill="#A3BE8C"/>
-<rect x="574.4" y="225.5" width="8.6" height="4.7" fill="#A3BE8C"/>
-<text x="582.8" y="225.5" fill="#A3BE8C" textLength="50.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">  1.1%</text>
-<rect x="650.0" y="216.5" width="8.6" height="13.7" fill="#81A1C1"/>
-<rect x="658.4" y="216.5" width="8.6" height="13.7" fill="#81A1C1"/>
-<rect x="666.8" y="216.5" width="8.6" height="13.7" fill="#81A1C1"/>
-<rect x="675.2" y="216.5" width="8.6" height="13.7" fill="#81A1C1"/>
-<rect x="683.6" y="216.5" width="8.6" height="13.7" fill="#81A1C1"/>
-<rect x="692.0" y="216.5" width="8.6" height="13.7" fill="#81A1C1"/>
-<text x="700.4" y="225.5" fill="#81A1C1" textLength="50.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">   91M</text>
-<text x="767.6" y="225.5" fill="#8C99B3" textLength="75.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Up 2 days</text>
-<text x="918.8" y="225.5" fill="#ECEFF4" textLength="75.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve">3001→3000</text>
+<text x="45.2" y="225.5" fill="#ECEFF4" textLength="100.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">docs-preview</text>
+<text x="230.0" y="225.5" fill="#8C99B3" textLength="134.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">acme/docs:latest</text>
+<text x="414.8" y="225.5" fill="#8C99B3" textLength="67.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">● exited</text>
+<text x="532.4" y="225.5" fill="#8C99B3" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">-</text>
+<text x="650.0" y="225.5" fill="#8C99B3" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">-</text>
+<text x="767.6" y="225.5" fill="#8C99B3" textLength="134.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Exited (0) 2 ho…</text>
 <text x="1053.2" y="225.5" fill="#4C566A" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
 <text x="20.0" y="243.5" fill="#4C566A" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
-<text x="45.2" y="243.5" fill="#ECEFF4" textLength="100.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">docs-preview</text>
-<text x="230.0" y="243.5" fill="#8C99B3" textLength="134.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">acme/docs:latest</text>
-<text x="414.8" y="243.5" fill="#8C99B3" textLength="67.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">● exited</text>
-<text x="532.4" y="243.5" fill="#8C99B3" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">-</text>
-<text x="650.0" y="243.5" fill="#8C99B3" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">-</text>
-<text x="767.6" y="243.5" fill="#8C99B3" textLength="134.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Exited (0) 2 ho…</text>
+<text x="45.2" y="243.5" fill="#ECEFF4" textLength="58.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">grafana</text>
+<text x="230.0" y="243.5" fill="#8C99B3" textLength="168.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">grafana/grafana:11.4</text>
+<text x="414.8" y="243.5" fill="#A3BE8C" textLength="75.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve">● running</text>
+<rect x="532.4" y="245.8" width="8.6" height="2.5" fill="#A3BE8C"/>
+<rect x="540.8" y="245.8" width="8.6" height="2.5" fill="#A3BE8C"/>
+<rect x="549.2" y="245.8" width="8.6" height="2.5" fill="#A3BE8C"/>
+<rect x="557.6" y="245.8" width="8.6" height="2.5" fill="#A3BE8C"/>
+<rect x="566.0" y="243.5" width="8.6" height="4.7" fill="#A3BE8C"/>
+<rect x="574.4" y="243.5" width="8.6" height="4.7" fill="#A3BE8C"/>
+<text x="582.8" y="243.5" fill="#A3BE8C" textLength="50.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">  1.1%</text>
+<rect x="650.0" y="234.5" width="8.6" height="13.7" fill="#81A1C1"/>
+<rect x="658.4" y="234.5" width="8.6" height="13.7" fill="#81A1C1"/>
+<rect x="666.8" y="234.5" width="8.6" height="13.7" fill="#81A1C1"/>
+<rect x="675.2" y="234.5" width="8.6" height="13.7" fill="#81A1C1"/>
+<rect x="683.6" y="234.5" width="8.6" height="13.7" fill="#81A1C1"/>
+<rect x="692.0" y="234.5" width="8.6" height="13.7" fill="#81A1C1"/>
+<text x="700.4" y="243.5" fill="#81A1C1" textLength="50.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">   91M</text>
+<text x="767.6" y="243.5" fill="#8C99B3" textLength="75.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Up 2 days</text>
+<text x="918.8" y="243.5" fill="#ECEFF4" textLength="75.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve">3001→3000</text>
 <text x="1053.2" y="243.5" fill="#4C566A" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
 <text x="20.0" y="261.5" fill="#4C566A" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
 <text x="1053.2" y="261.5" fill="#4C566A" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>
