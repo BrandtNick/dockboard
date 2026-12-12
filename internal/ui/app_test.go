@@ -8,6 +8,7 @@ import (
 	"charm.land/lipgloss/v2"
 
 	"github.com/BrandtNick/docker-cli-dashy/internal/theme"
+	"github.com/BrandtNick/docker-cli-dashy/internal/ui/page"
 )
 
 func newTestApp(t *testing.T) App {
@@ -82,6 +83,37 @@ func TestHeaderShowsAllTabs(t *testing.T) {
 		if !strings.Contains(header, p.Title()) {
 			t.Errorf("header missing tab %q", p.Title())
 		}
+	}
+}
+
+type spyPage struct {
+	placeholderPage
+	got *[]tea.Msg
+}
+
+func (s spyPage) Update(msg tea.Msg) (page.Page, tea.Cmd) {
+	*s.got = append(*s.got, msg)
+	return s, nil
+}
+
+func TestMessageRouting(t *testing.T) {
+	a := newTestApp(t)
+	var first, second []tea.Msg
+	a.pages = []page.Page{spyPage{got: &first}, spyPage{got: &second}}
+
+	type tick struct{}
+	a, _ = press(a, tea.KeyPressMsg{Code: 'x', Text: "x"})
+	m, _ := a.Update(tick{})
+	a = m.(App)
+
+	if len(first) != 2 {
+		t.Fatalf("active page got %d messages, want key + tick", len(first))
+	}
+	if len(second) != 1 {
+		t.Fatalf("inactive page got %d messages, want only the tick", len(second))
+	}
+	if _, ok := second[0].(tick); !ok {
+		t.Fatalf("inactive page got %T, want tick", second[0])
 	}
 }
 
