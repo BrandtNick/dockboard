@@ -126,7 +126,7 @@ func (a App) View() tea.View {
 }
 
 func (a App) footerView() string {
-	return lipgloss.NewStyle().Padding(0, 1).Render(a.help.View(a.keys))
+	return lipgloss.NewStyle().Padding(0, 1).Render(a.help.View(pageKeys{page: a.pages[a.active], global: a.keys}))
 }
 
 // resizePages tells every page how much room the frame leaves it.

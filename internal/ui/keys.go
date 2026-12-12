@@ -1,6 +1,10 @@
 package ui
 
-import "charm.land/bubbles/v2/key"
+import (
+	"charm.land/bubbles/v2/key"
+
+	"github.com/BrandtNick/docker-cli-dashy/internal/ui/page"
+)
 
 type keyMap struct {
 	NextTab key.Binding
@@ -29,4 +33,18 @@ func (k keyMap) FullHelp() [][]key.Binding {
 		{k.NextTab, k.PrevTab, k.JumpTab},
 		{k.Help, k.Quit},
 	}
+}
+
+// pageKeys merges the active page's keys in front of the global ones.
+type pageKeys struct {
+	page   page.Page
+	global keyMap
+}
+
+func (k pageKeys) ShortHelp() []key.Binding {
+	return append(k.page.ShortHelp(), k.global.ShortHelp()...)
+}
+
+func (k pageKeys) FullHelp() [][]key.Binding {
+	return append(k.page.FullHelp(), k.global.FullHelp()...)
 }
