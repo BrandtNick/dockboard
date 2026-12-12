@@ -1,7 +1,8 @@
 // Command screenshot renders dashy against made-up demo containers and
 // writes the screen as an SVG for the README. It never talks to Docker.
 //
-//	go run ./internal/tools/screenshot -o docs/screenshot.svg
+//	go run ./internal/tools/screenshot          # docs/screenshot.svg
+//	go run ./internal/tools/screenshot -all     # plus docs/themes/<name>.svg
 package main
 
 import (
@@ -11,6 +12,7 @@ import (
 	"io"
 	"math"
 	"os"
+	"path/filepath"
 	"strings"
 	"time"
 
@@ -32,10 +34,23 @@ const (
 
 func main() {
 	out := flag.String("o", "docs/screenshot.svg", "output SVG path")
-	themeName := flag.String("theme", "dark", "theme to render")
+	themeName := flag.String("theme", theme.Default, "theme to render")
+	all := flag.Bool("all", false, "also render every theme into docs/themes/")
 	flag.Parse()
 
-	th, err := theme.Get(*themeName)
+	render(*themeName, *out)
+	if *all {
+		if err := os.MkdirAll("docs/themes", 0o755); err != nil {
+			fail(err)
+		}
+		for _, name := range theme.Names() {
+			render(name, filepath.Join("docs/themes", name+".svg"))
+		}
+	}
+}
+
+func render(themeName, out string) {
+	th, err := theme.Get(themeName)
 	if err != nil {
 		fail(err)
 	}
@@ -43,10 +58,10 @@ func main() {
 	if err != nil {
 		fail(err)
 	}
-	if err := os.WriteFile(*out, []byte(toSVG(screen, th)), 0o644); err != nil {
+	if err := os.WriteFile(out, []byte(toSVG(screen, th)), 0o644); err != nil {
 		fail(err)
 	}
-	fmt.Println("wrote", *out)
+	fmt.Println("wrote", out)
 }
 
 func fail(err error) {
@@ -130,10 +145,7 @@ func toSVG(screen string, th theme.Theme) string {
 	canvas := lipgloss.NewCanvas(cols, rows)
 	canvas.Compose(lipgloss.NewLayer(screen))
 
-	bg := lipgloss.Color("#16161A")
-	if th.Name == "light" {
-		bg = lipgloss.Color("#FAFAFA")
-	}
+	bg := th.Palette.Background
 	width := pad*2 + cellW*cols
 	height := barH + pad + cellH*rows + pad
 
