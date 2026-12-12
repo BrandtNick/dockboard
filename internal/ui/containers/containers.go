@@ -57,6 +57,8 @@ func New(client docker.Client, th theme.Theme) Model {
 
 func (m Model) Title() string { return "Containers" }
 
+func (m Model) CapturingInput() bool { return false }
+
 func (m Model) Init() tea.Cmd {
 	return tea.Batch(m.load(), m.startStream(), fallbackTick())
 }

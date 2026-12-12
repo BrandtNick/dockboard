@@ -30,6 +30,8 @@ func (p placeholderPage) ShortHelp() []key.Binding { return nil }
 
 func (p placeholderPage) FullHelp() [][]key.Binding { return nil }
 
+func (p placeholderPage) CapturingInput() bool { return false }
+
 func (p placeholderPage) View() string {
 	return lipgloss.Place(p.width, p.height, lipgloss.Center, lipgloss.Center,
 		p.styles.Muted.Render(p.title+" coming soon"))
