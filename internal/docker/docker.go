@@ -90,6 +90,10 @@ type Client interface {
 	PruneContainers(ctx context.Context) (Pruned, error)
 	PruneBuildCache(ctx context.Context) (Pruned, error)
 	BuildCache(ctx context.Context) (Usage, error)
+
+	// ComposeUp and ComposeDown shell out to `docker compose`.
+	ComposeUp(ctx context.Context, c Compose) error
+	ComposeDown(ctx context.Context, project string) error
 	Close() error
 }
 

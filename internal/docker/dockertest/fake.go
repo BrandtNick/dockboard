@@ -211,6 +211,14 @@ func (f *Fake) PruneNetworks(context.Context) (docker.Pruned, error)   { return 
 func (f *Fake) PruneContainers(context.Context) (docker.Pruned, error) { return f.prune("containers") }
 func (f *Fake) PruneBuildCache(context.Context) (docker.Pruned, error) { return f.prune("build-cache") }
 
+func (f *Fake) ComposeUp(_ context.Context, c docker.Compose) error {
+	return f.record("compose up " + c.Project)
+}
+
+func (f *Fake) ComposeDown(_ context.Context, project string) error {
+	return f.record("compose down " + project)
+}
+
 func (f *Fake) BuildCache(context.Context) (docker.Usage, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
