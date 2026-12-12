@@ -14,8 +14,8 @@ func TestEventTriggersDebouncedReload(t *testing.T) {
 	m = run(t, m, m.startStream())
 
 	fake.Items = []docker.Container{api, db}
-	fake.Events <- docker.Event{Action: "start", ID: db.ID}
-	fake.Events <- docker.Event{Action: "attach", ID: db.ID}
+	fake.EventFeeds["container"] <- docker.Event{Action: "start", ID: db.ID}
+	fake.EventFeeds["container"] <- docker.Event{Action: "attach", ID: db.ID}
 
 	// First event schedules one refresh; the second is absorbed.
 	m = run(t, m, waitForEvent(m.events, m.errc))
@@ -46,7 +46,7 @@ func TestStreamEndSchedulesReconnect(t *testing.T) {
 	m := newModel(t, fake)
 	m = run(t, m, m.startStream())
 
-	close(fake.Events)
+	close(fake.EventFeeds["container"])
 	msg := waitForEvent(m.events, m.errc)()
 	if _, ok := msg.(streamEndedMsg); !ok {
 		t.Fatalf("got %T, want streamEndedMsg", msg)
