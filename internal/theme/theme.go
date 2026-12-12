@@ -20,6 +20,8 @@ type Palette struct {
 	Success color.Color
 	Warning color.Color
 	Error   color.Color
+	// Selection is the background of the highlighted row.
+	Selection color.Color
 }
 
 type Styles struct {
@@ -28,7 +30,22 @@ type Styles struct {
 	TabInactive lipgloss.Style
 	Frame       lipgloss.Style
 	Muted       lipgloss.Style
+	Text        lipgloss.Style
+	TableHeader lipgloss.Style
+	Error       lipgloss.Style
+	Success     lipgloss.Style
 	Help        help.Styles
+
+	states       map[string]lipgloss.Style
+	defaultState lipgloss.Style
+}
+
+// State returns the style for a container state such as "running" or "exited".
+func (s Styles) State(state string) lipgloss.Style {
+	if st, ok := s.states[state]; ok {
+		return st
+	}
+	return s.defaultState
 }
 
 type Theme struct {
@@ -39,44 +56,48 @@ type Theme struct {
 
 var palettes = map[string]Palette{
 	"dark": {
-		Text:    lipgloss.Color("#E4E4E7"),
-		Muted:   lipgloss.Color("#71717A"),
-		Border:  lipgloss.Color("#3F3F46"),
-		Primary: lipgloss.Color("#7D56F4"),
-		Accent:  lipgloss.Color("#22D3EE"),
-		Success: lipgloss.Color("#22C55E"),
-		Warning: lipgloss.Color("#EAB308"),
-		Error:   lipgloss.Color("#EF4444"),
+		Text:      lipgloss.Color("#E4E4E7"),
+		Muted:     lipgloss.Color("#71717A"),
+		Border:    lipgloss.Color("#3F3F46"),
+		Primary:   lipgloss.Color("#7D56F4"),
+		Accent:    lipgloss.Color("#22D3EE"),
+		Success:   lipgloss.Color("#22C55E"),
+		Warning:   lipgloss.Color("#EAB308"),
+		Error:     lipgloss.Color("#EF4444"),
+		Selection: lipgloss.Color("#2E2A4A"),
 	},
 	"light": {
-		Text:    lipgloss.Color("#18181B"),
-		Muted:   lipgloss.Color("#71717A"),
-		Border:  lipgloss.Color("#D4D4D8"),
-		Primary: lipgloss.Color("#6D28D9"),
-		Accent:  lipgloss.Color("#0891B2"),
-		Success: lipgloss.Color("#15803D"),
-		Warning: lipgloss.Color("#A16207"),
-		Error:   lipgloss.Color("#B91C1C"),
+		Text:      lipgloss.Color("#18181B"),
+		Muted:     lipgloss.Color("#71717A"),
+		Border:    lipgloss.Color("#D4D4D8"),
+		Primary:   lipgloss.Color("#6D28D9"),
+		Accent:    lipgloss.Color("#0891B2"),
+		Success:   lipgloss.Color("#15803D"),
+		Warning:   lipgloss.Color("#A16207"),
+		Error:     lipgloss.Color("#B91C1C"),
+		Selection: lipgloss.Color("#EDE9FE"),
 	},
 	"catppuccin": {
-		Text:    lipgloss.Color("#CDD6F4"),
-		Muted:   lipgloss.Color("#7F849C"),
-		Border:  lipgloss.Color("#45475A"),
-		Primary: lipgloss.Color("#CBA6F7"),
-		Accent:  lipgloss.Color("#89DCEB"),
-		Success: lipgloss.Color("#A6E3A1"),
-		Warning: lipgloss.Color("#F9E2AF"),
-		Error:   lipgloss.Color("#F38BA8"),
+		Text:      lipgloss.Color("#CDD6F4"),
+		Muted:     lipgloss.Color("#7F849C"),
+		Border:    lipgloss.Color("#45475A"),
+		Primary:   lipgloss.Color("#CBA6F7"),
+		Accent:    lipgloss.Color("#89DCEB"),
+		Success:   lipgloss.Color("#A6E3A1"),
+		Warning:   lipgloss.Color("#F9E2AF"),
+		Error:     lipgloss.Color("#F38BA8"),
+		Selection: lipgloss.Color("#313244"),
 	},
 	"dracula": {
-		Text:    lipgloss.Color("#F8F8F2"),
-		Muted:   lipgloss.Color("#6272A4"),
-		Border:  lipgloss.Color("#44475A"),
-		Primary: lipgloss.Color("#BD93F9"),
-		Accent:  lipgloss.Color("#8BE9FD"),
-		Success: lipgloss.Color("#50FA7B"),
-		Warning: lipgloss.Color("#F1FA8C"),
-		Error:   lipgloss.Color("#FF5555"),
+		Text:      lipgloss.Color("#F8F8F2"),
+		Muted:     lipgloss.Color("#6272A4"),
+		Border:    lipgloss.Color("#44475A"),
+		Primary:   lipgloss.Color("#BD93F9"),
+		Accent:    lipgloss.Color("#8BE9FD"),
+		Success:   lipgloss.Color("#50FA7B"),
+		Warning:   lipgloss.Color("#F1FA8C"),
+		Error:     lipgloss.Color("#FF5555"),
+		Selection: lipgloss.Color("#44475A"),
 	},
 }
 
@@ -96,7 +117,21 @@ func Get(name string) (Theme, error) {
 
 func newStyles(p Palette) Styles {
 	tab := lipgloss.NewStyle().Padding(0, 1)
+	fg := func(c color.Color) lipgloss.Style { return lipgloss.NewStyle().Foreground(c) }
 	return Styles{
+		Text:         fg(p.Text),
+		TableHeader:  fg(p.Muted).Bold(true),
+		Error:        fg(p.Error),
+		Success:      fg(p.Success),
+		defaultState: fg(p.Muted),
+		states: map[string]lipgloss.Style{
+			"running":    fg(p.Success),
+			"created":    fg(p.Accent),
+			"paused":     fg(p.Warning),
+			"restarting": fg(p.Warning),
+			"removing":   fg(p.Warning),
+			"dead":       fg(p.Error),
+		},
 		Logo:        lipgloss.NewStyle().Bold(true).Foreground(p.Primary).Padding(0, 1),
 		TabActive:   tab.Bold(true).Foreground(p.Text).Background(p.Primary),
 		TabInactive: tab.Foreground(p.Muted),

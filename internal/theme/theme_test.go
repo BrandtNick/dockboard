@@ -35,6 +35,20 @@ func TestDefaultExists(t *testing.T) {
 	}
 }
 
+func TestStateStyles(t *testing.T) {
+	th, _ := Get("dark")
+	st := th.Styles
+	if got, want := st.State("running").GetForeground(), th.Palette.Success; got != want {
+		t.Errorf("running = %v, want success color %v", got, want)
+	}
+	if got, want := st.State("exited").GetForeground(), th.Palette.Muted; got != want {
+		t.Errorf("exited = %v, want muted color %v", got, want)
+	}
+	if got, want := st.State("dead").GetForeground(), th.Palette.Error; got != want {
+		t.Errorf("dead = %v, want error color %v", got, want)
+	}
+}
+
 func TestUnknownTheme(t *testing.T) {
 	if _, err := Get("nope"); err == nil {
 		t.Fatal("expected an error for an unknown theme")
