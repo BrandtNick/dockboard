@@ -75,6 +75,7 @@ func (m *Model) askDelete() {
 	if !ok {
 		return
 	}
+	m.pendingBulk = nil
 	m.pendingDelete = c
 	m.forceDelete = c.State == "running" || c.State == "restarting" || c.State == "paused"
 	body := "Remove " + c.Name + "? This cannot be undone."
@@ -89,6 +90,10 @@ func (m *Model) handleConfirm(msg tea.KeyPressMsg) tea.Cmd {
 	m.confirm, res = m.confirm.Update(msg)
 	if res != components.ConfirmYes {
 		return nil
+	}
+	if op := m.pendingBulk; op != nil {
+		m.pendingBulk = nil
+		return m.runBulk(*op)
 	}
 	client, force := m.client, m.forceDelete
 	return m.act(m.pendingDelete, "remove", "Removing", "Removed", func(ctx context.Context, id string) error {

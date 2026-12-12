@@ -46,6 +46,7 @@ type Model struct {
 	confirm       components.Confirm
 	pendingDelete docker.Container
 	forceDelete   bool
+	pendingBulk   *bulkOp // set while the dialog asks about a bulk action
 
 	all       []docker.Container // everything from the daemon; items is the filtered view
 	filter    textinput.Model
@@ -143,6 +144,8 @@ func (m Model) updateList(msg tea.Msg) (Model, tea.Cmd) {
 		return m, m.handleActionDone(msg)
 	case shellDoneMsg:
 		return m, m.handleShellDone(msg)
+	case bulkDoneMsg:
+		return m, m.handleBulkDone(msg)
 	case clearStatusMsg:
 		if msg.id == m.status.id {
 			m.status.text = ""
@@ -162,6 +165,12 @@ func (m Model) updateList(msg tea.Msg) (Model, tea.Cmd) {
 		case key.Matches(msg, m.keys.Panel):
 			m.showPanel = !m.showPanel
 			m.layout()
+		case key.Matches(msg, m.keys.StopAll):
+			m.askBulk(m.bulkStop(), "running")
+		case key.Matches(msg, m.keys.RestartAll):
+			m.askBulk(m.bulkRestart(), "running")
+		case key.Matches(msg, m.keys.RemoveStopped):
+			m.askBulk(m.bulkRemoveStopped(), "stopped")
 		case key.Matches(msg, m.keys.Delete):
 			m.askDelete()
 		case key.Matches(msg, m.keys.Shell):

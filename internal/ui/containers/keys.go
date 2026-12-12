@@ -18,6 +18,10 @@ type keyMap struct {
 	ClearFilter key.Binding
 	Panel       key.Binding
 	Logs        key.Binding
+
+	StopAll       key.Binding
+	RestartAll    key.Binding
+	RemoveStopped key.Binding
 }
 
 func defaultKeyMap() keyMap {
@@ -37,6 +41,10 @@ func defaultKeyMap() keyMap {
 		ClearFilter: key.NewBinding(key.WithKeys("esc"), key.WithHelp("esc", "clear filter")),
 		Panel:       key.NewBinding(key.WithKeys("p"), key.WithHelp("p", "stats panel")),
 		Logs:        key.NewBinding(key.WithKeys("l"), key.WithHelp("l", "logs")),
+
+		StopAll:       key.NewBinding(key.WithKeys("X"), key.WithHelp("X", "stop all shown")),
+		RestartAll:    key.NewBinding(key.WithKeys("R"), key.WithHelp("R", "restart all shown")),
+		RemoveStopped: key.NewBinding(key.WithKeys("D"), key.WithHelp("D", "remove stopped shown")),
 	}
 }
 
@@ -55,6 +63,7 @@ func (m Model) FullHelp() [][]key.Binding {
 	return [][]key.Binding{
 		{k.Up, k.Down, k.PageUp, k.PageDown, k.Top, k.Bottom},
 		{k.Start, k.Stop, k.Restart, k.Delete, k.Shell, k.Logs},
+		{k.StopAll, k.RestartAll, k.RemoveStopped},
 		{k.Filter, k.ClearFilter, k.Panel},
 	}
 }
