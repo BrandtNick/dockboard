@@ -58,7 +58,7 @@ func TestThemeSwitchShowsToast(t *testing.T) {
 	m, _ := newTestApp(t).Update(tea.WindowSizeMsg{Width: 80, Height: 24})
 	a, _ := press(m.(App), tea.KeyPressMsg{Code: 'T', Text: "T"})
 	out := ansi.Strip(a.View().Content)
-	if !strings.Contains(out, "Theme: light") {
+	if !strings.Contains(out, "Theme: "+theme.Names()[1]) {
 		t.Fatalf("expected a toast naming the theme:\n%s", out)
 	}
 	if w, h := lipgloss.Width(a.View().Content), lipgloss.Height(a.View().Content); w != 80 || h != 24 {
@@ -66,11 +66,11 @@ func TestThemeSwitchShowsToast(t *testing.T) {
 	}
 
 	m, _ = a.Update(clearToastMsg{id: a.toast.id - 1})
-	if !strings.Contains(ansi.Strip(m.(App).View().Content), "Theme: light") {
+	if !strings.Contains(ansi.Strip(m.(App).View().Content), "Theme: "+theme.Names()[1]) {
 		t.Fatal("an older toast's timer should not clear a newer toast")
 	}
 	m, _ = a.Update(clearToastMsg{id: a.toast.id})
-	if strings.Contains(ansi.Strip(m.(App).View().Content), "Theme: light") {
+	if strings.Contains(ansi.Strip(m.(App).View().Content), "Theme: "+theme.Names()[1]) {
 		t.Fatal("toast should clear when its timer fires")
 	}
 }
@@ -86,8 +86,8 @@ func TestThemeSwitchSaves(t *testing.T) {
 	a, _ = press(m.(App), tea.KeyPressMsg{Code: 'T', Text: "T"})
 
 	m, _ = a.Update(a.saveThemeCmd(a.theme.Name)())
-	if len(saved) != 1 || saved[0] != "light" {
-		t.Fatalf("saved %v, want [light]", saved)
+	if want := theme.Names()[1]; len(saved) != 1 || saved[0] != want {
+		t.Fatalf("saved %v, want [%s]", saved, want)
 	}
 	if out := ansi.Strip(m.(App).View().Content); !strings.Contains(out, "not saved: read-only file system") {
 		t.Fatalf("save error should show in a toast:\n%s", out)
@@ -95,7 +95,7 @@ func TestThemeSwitchSaves(t *testing.T) {
 }
 
 func TestNoSaverNoSave(t *testing.T) {
-	if cmd := newTestApp(t).saveThemeCmd("light"); cmd != nil {
+	if cmd := newTestApp(t).saveThemeCmd(theme.Names()[1]); cmd != nil {
 		t.Fatal("without a saver there should be nothing to run")
 	}
 }

@@ -9,17 +9,19 @@ import (
 	"charm.land/lipgloss/v2"
 )
 
-const Default = "dark"
+const Default = "tokyonight"
 
 type Palette struct {
-	Text    color.Color
-	Muted   color.Color
-	Border  color.Color
-	Primary color.Color
-	Accent  color.Color
-	Success color.Color
-	Warning color.Color
-	Error   color.Color
+	// Background is painted behind the whole app while it runs.
+	Background color.Color
+	Text       color.Color
+	Muted      color.Color
+	Border     color.Color
+	Primary    color.Color
+	Accent     color.Color
+	Success    color.Color
+	Warning    color.Color
+	Error      color.Color
 	// Selection is the background of the highlighted row.
 	Selection color.Color
 }
@@ -58,60 +60,102 @@ type Theme struct {
 	Styles  Styles
 }
 
+// Colors are tuned from each scheme so text reads at 4.5:1 or better and
+// accents at 3:1 against the background (checked in tests).
 var palettes = map[string]Palette{
-	"dark": {
-		Text:      lipgloss.Color("#E4E4E7"),
-		Muted:     lipgloss.Color("#71717A"),
-		Border:    lipgloss.Color("#3F3F46"),
-		Primary:   lipgloss.Color("#7D56F4"),
-		Accent:    lipgloss.Color("#22D3EE"),
-		Success:   lipgloss.Color("#22C55E"),
-		Warning:   lipgloss.Color("#EAB308"),
-		Error:     lipgloss.Color("#EF4444"),
-		Selection: lipgloss.Color("#2E2A4A"),
+	"tokyonight": {
+		Background: lipgloss.Color("#1A1B26"),
+		Text:       lipgloss.Color("#C0CAF5"),
+		Muted:      lipgloss.Color("#737AA2"),
+		Border:     lipgloss.Color("#3B4261"),
+		Primary:    lipgloss.Color("#7AA2F7"),
+		Accent:     lipgloss.Color("#7DCFFF"),
+		Success:    lipgloss.Color("#9ECE6A"),
+		Warning:    lipgloss.Color("#E0AF68"),
+		Error:      lipgloss.Color("#F7768E"),
+		Selection:  lipgloss.Color("#283457"),
 	},
-	"light": {
-		Text:      lipgloss.Color("#18181B"),
-		Muted:     lipgloss.Color("#71717A"),
-		Border:    lipgloss.Color("#D4D4D8"),
-		Primary:   lipgloss.Color("#6D28D9"),
-		Accent:    lipgloss.Color("#0891B2"),
-		Success:   lipgloss.Color("#15803D"),
-		Warning:   lipgloss.Color("#A16207"),
-		Error:     lipgloss.Color("#B91C1C"),
-		Selection: lipgloss.Color("#EDE9FE"),
+	"gruvbox": {
+		Background: lipgloss.Color("#282828"),
+		Text:       lipgloss.Color("#EBDBB2"),
+		Muted:      lipgloss.Color("#A89984"),
+		Border:     lipgloss.Color("#504945"),
+		Primary:    lipgloss.Color("#FE8019"),
+		Accent:     lipgloss.Color("#83A598"),
+		Success:    lipgloss.Color("#B8BB26"),
+		Warning:    lipgloss.Color("#FABD2F"),
+		Error:      lipgloss.Color("#FB4934"),
+		Selection:  lipgloss.Color("#3C3836"),
 	},
-	"catppuccin": {
-		Text:      lipgloss.Color("#CDD6F4"),
-		Muted:     lipgloss.Color("#7F849C"),
-		Border:    lipgloss.Color("#45475A"),
-		Primary:   lipgloss.Color("#CBA6F7"),
-		Accent:    lipgloss.Color("#89DCEB"),
-		Success:   lipgloss.Color("#A6E3A1"),
-		Warning:   lipgloss.Color("#F9E2AF"),
-		Error:     lipgloss.Color("#F38BA8"),
-		Selection: lipgloss.Color("#313244"),
+	"nord": {
+		Background: lipgloss.Color("#2E3440"),
+		Text:       lipgloss.Color("#ECEFF4"),
+		Muted:      lipgloss.Color("#8C99B3"),
+		Border:     lipgloss.Color("#4C566A"),
+		Primary:    lipgloss.Color("#88C0D0"),
+		Accent:     lipgloss.Color("#81A1C1"),
+		Success:    lipgloss.Color("#A3BE8C"),
+		Warning:    lipgloss.Color("#EBCB8B"),
+		Error:      lipgloss.Color("#E0707A"),
+		Selection:  lipgloss.Color("#3B4252"),
 	},
-	"dracula": {
-		Text:      lipgloss.Color("#F8F8F2"),
-		Muted:     lipgloss.Color("#6272A4"),
-		Border:    lipgloss.Color("#44475A"),
-		Primary:   lipgloss.Color("#BD93F9"),
-		Accent:    lipgloss.Color("#8BE9FD"),
-		Success:   lipgloss.Color("#50FA7B"),
-		Warning:   lipgloss.Color("#F1FA8C"),
-		Error:     lipgloss.Color("#FF5555"),
-		Selection: lipgloss.Color("#44475A"),
+	"synthwave": {
+		Background: lipgloss.Color("#1A1029"),
+		Text:       lipgloss.Color("#F2E9FF"),
+		Muted:      lipgloss.Color("#9886B8"),
+		Border:     lipgloss.Color("#3D2B5A"),
+		Primary:    lipgloss.Color("#FF2E97"),
+		Accent:     lipgloss.Color("#2DE2E6"),
+		Success:    lipgloss.Color("#72F1B8"),
+		Warning:    lipgloss.Color("#FEDE5D"),
+		Error:      lipgloss.Color("#FE4450"),
+		Selection:  lipgloss.Color("#36215C"),
+	},
+	"matrix": {
+		Background: lipgloss.Color("#050A06"),
+		Text:       lipgloss.Color("#9CFFB0"),
+		Muted:      lipgloss.Color("#3FA05A"),
+		Border:     lipgloss.Color("#1C4A28"),
+		Primary:    lipgloss.Color("#00FF41"),
+		Accent:     lipgloss.Color("#7DFFA0"),
+		Success:    lipgloss.Color("#00FF41"),
+		Warning:    lipgloss.Color("#D4FF4D"),
+		Error:      lipgloss.Color("#FF5555"),
+		Selection:  lipgloss.Color("#0F3B1C"),
+	},
+	"solarized-light": {
+		Background: lipgloss.Color("#FDF6E3"),
+		Text:       lipgloss.Color("#4A5F66"),
+		Muted:      lipgloss.Color("#7A8A8C"),
+		Border:     lipgloss.Color("#D3CBB7"),
+		Primary:    lipgloss.Color("#2075B5"),
+		Accent:     lipgloss.Color("#1A8079"),
+		Success:    lipgloss.Color("#6B7A00"),
+		Warning:    lipgloss.Color("#9A7300"),
+		Error:      lipgloss.Color("#C9302C"),
+		Selection:  lipgloss.Color("#EEE8D5"),
 	},
 }
 
-var names = []string{"dark", "light", "catppuccin", "dracula"}
+var names = []string{"tokyonight", "gruvbox", "nord", "synthwave", "matrix", "solarized-light"}
+
+// aliases keep configs and flags written for the first themes working.
+var aliases = map[string]string{
+	"dark":       "tokyonight",
+	"light":      "solarized-light",
+	"catppuccin": "nord",
+	"dracula":    "synthwave",
+}
 
 func Names() []string {
 	return append([]string(nil), names...)
 }
 
+// Get returns a theme by name or by one of the retired names in aliases.
 func Get(name string) (Theme, error) {
+	if canonical, ok := aliases[name]; ok {
+		name = canonical
+	}
 	p, ok := palettes[name]
 	if !ok {
 		return Theme{}, fmt.Errorf("unknown theme %q (available: %s)", name, strings.Join(names, ", "))
@@ -140,7 +184,7 @@ func newStyles(p Palette) Styles {
 			"dead":       fg(p.Error),
 		},
 		Logo:        lipgloss.NewStyle().Bold(true).Foreground(p.Primary).Padding(0, 1),
-		TabActive:   tab.Bold(true).Foreground(p.Text).Background(p.Primary),
+		TabActive:   tab.Bold(true).Foreground(ContrastText(p.Primary)).Background(p.Primary),
 		TabInactive: tab.Foreground(p.Muted),
 		Frame:       lipgloss.NewStyle().Border(lipgloss.RoundedBorder()).BorderForeground(p.Border),
 		Muted:       lipgloss.NewStyle().Foreground(p.Muted),

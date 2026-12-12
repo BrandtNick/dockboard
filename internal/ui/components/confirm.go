@@ -63,7 +63,7 @@ func (c Confirm) View() string {
 	p := c.th.Palette
 	button := lipgloss.NewStyle().Padding(0, 1)
 	buttons := lipgloss.JoinHorizontal(lipgloss.Top,
-		button.Background(p.Error).Foreground(lipgloss.Color("#FFFFFF")).Bold(true).Render("y "+c.yesLabel),
+		button.Background(p.Error).Foreground(theme.ContrastText(p.Error)).Bold(true).Render("y "+c.yesLabel),
 		"  ",
 		button.Background(p.Border).Foreground(p.Text).Render("n cancel"),
 	)
