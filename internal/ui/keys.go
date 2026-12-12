@@ -3,21 +3,30 @@ package ui
 import "charm.land/bubbles/v2/key"
 
 type keyMap struct {
-	Help key.Binding
-	Quit key.Binding
+	NextTab key.Binding
+	PrevTab key.Binding
+	JumpTab key.Binding
+	Help    key.Binding
+	Quit    key.Binding
 }
 
 func defaultKeyMap() keyMap {
 	return keyMap{
-		Help: key.NewBinding(key.WithKeys("?"), key.WithHelp("?", "help")),
-		Quit: key.NewBinding(key.WithKeys("q", "ctrl+c"), key.WithHelp("q", "quit")),
+		NextTab: key.NewBinding(key.WithKeys("tab"), key.WithHelp("tab", "next tab")),
+		PrevTab: key.NewBinding(key.WithKeys("shift+tab"), key.WithHelp("shift+tab", "prev tab")),
+		JumpTab: key.NewBinding(key.WithKeys("1", "2", "3", "4"), key.WithHelp("1-4", "go to tab")),
+		Help:    key.NewBinding(key.WithKeys("?"), key.WithHelp("?", "help")),
+		Quit:    key.NewBinding(key.WithKeys("q", "ctrl+c"), key.WithHelp("q", "quit")),
 	}
 }
 
 func (k keyMap) ShortHelp() []key.Binding {
-	return []key.Binding{k.Help, k.Quit}
+	return []key.Binding{k.NextTab, k.Help, k.Quit}
 }
 
 func (k keyMap) FullHelp() [][]key.Binding {
-	return [][]key.Binding{{k.Help, k.Quit}}
+	return [][]key.Binding{
+		{k.NextTab, k.PrevTab, k.JumpTab},
+		{k.Help, k.Quit},
+	}
 }

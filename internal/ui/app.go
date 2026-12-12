@@ -13,6 +13,8 @@ type App struct {
 	theme  theme.Theme
 	keys   keyMap
 	help   help.Model
+	pages  []page
+	active int
 	width  int
 	height int
 }
@@ -20,7 +22,11 @@ type App struct {
 func NewApp(th theme.Theme) App {
 	h := help.New()
 	h.Styles = th.Styles.Help
-	return App{theme: th, keys: defaultKeyMap(), help: h}
+	var pages []page
+	for _, title := range []string{"Containers", "Images", "Volumes", "Networks"} {
+		pages = append(pages, placeholderPage{title: title, styles: th.Styles})
+	}
+	return App{theme: th, keys: defaultKeyMap(), help: h, pages: pages}
 }
 
 func (a App) Init() tea.Cmd {
@@ -32,31 +38,60 @@ func (a App) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case tea.WindowSizeMsg:
 		a.width, a.height = msg.Width, msg.Height
 		a.help.SetWidth(msg.Width)
+		return a, nil
 	case tea.KeyPressMsg:
 		switch {
 		case key.Matches(msg, a.keys.Quit):
 			return a, tea.Quit
 		case key.Matches(msg, a.keys.Help):
 			a.help.ShowAll = !a.help.ShowAll
+			return a, nil
+		case key.Matches(msg, a.keys.NextTab):
+			a.active = (a.active + 1) % len(a.pages)
+			return a, nil
+		case key.Matches(msg, a.keys.PrevTab):
+			a.active = (a.active + len(a.pages) - 1) % len(a.pages)
+			return a, nil
+		case key.Matches(msg, a.keys.JumpTab):
+			if i := int(msg.String()[0] - '1'); i < len(a.pages) {
+				a.active = i
+			}
+			return a, nil
 		}
 	}
-	return a, nil
+
+	var cmd tea.Cmd
+	a.pages[a.active], cmd = a.pages[a.active].Update(msg)
+	return a, cmd
 }
 
 func (a App) View() tea.View {
 	st := a.theme.Styles
-	header := st.Logo.Render("dashy")
+	header := a.headerView()
 	footer := lipgloss.NewStyle().Padding(0, 1).Render(a.help.View(a.keys))
 
-	body := st.Muted.Render("press ? for help")
+	var body string
 	if a.width > 0 && a.height > 0 {
 		frameW, frameH := st.Frame.GetFrameSize()
 		innerW := max(a.width-frameW, 0)
 		innerH := max(a.height-lipgloss.Height(header)-lipgloss.Height(footer)-frameH, 0)
-		body = st.Frame.Render(lipgloss.Place(innerW, innerH, lipgloss.Center, lipgloss.Center, body))
+		body = st.Frame.Render(a.pages[a.active].View(innerW, innerH))
 	}
 
 	v := tea.NewView(lipgloss.JoinVertical(lipgloss.Left, header, body, footer))
 	v.AltScreen = true
 	return v
+}
+
+func (a App) headerView() string {
+	st := a.theme.Styles
+	parts := []string{st.Logo.Render("dashy")}
+	for i, p := range a.pages {
+		style := st.TabInactive
+		if i == a.active {
+			style = st.TabActive
+		}
+		parts = append(parts, style.Render(p.Title()))
+	}
+	return lipgloss.JoinHorizontal(lipgloss.Top, parts...)
 }
