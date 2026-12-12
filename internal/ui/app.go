@@ -45,9 +45,7 @@ func NewApp(th theme.Theme, client docker.Client) App {
 		containers.New(client, th),
 		resources.New(resources.Images(th), client, th),
 		resources.New(resources.Volumes(th), client, th),
-	}
-	for _, title := range []string{"Networks"} {
-		pages = append(pages, placeholderPage{title: title, styles: th.Styles})
+		resources.New(resources.Networks(th), client, th),
 	}
 	return App{client: client, theme: th, keys: defaultKeyMap(), help: h, pages: pages}
 }
