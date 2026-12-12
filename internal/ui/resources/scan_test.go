@@ -45,7 +45,7 @@ func imagesModel(t *testing.T) Model {
 	f.ImageList = []docker.Image{
 		{ID: "sha256:aaa", Repo: "shop/web", Tag: "1.4"},
 		{ID: "sha256:aaa", Repo: "shop/web", Tag: "latest"},
-		{ID: "sha256:bbb", Repo: "redis", Tag: "7"},
+		{ID: "sha256:bbb", Repo: "valkey", Tag: "7"},
 	}
 	return specModel(t, Images, f)
 }
@@ -131,7 +131,7 @@ func TestCleanAndFailedScans(t *testing.T) {
 
 	useScanner(t, &stubScanner{err: errors.New("image not found"), scanned: &scanned})
 	m = scanSelected(t, press(m, "G"))
-	if !strings.Contains(screen(m), "✗ Scan of redis:7 failed: image not found") {
+	if !strings.Contains(screen(m), "✗ Scan of valkey:7 failed: image not found") {
 		t.Fatalf("failure status:\n%s", screen(m))
 	}
 }

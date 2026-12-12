@@ -54,6 +54,7 @@ func Volumes(th theme.Theme) Spec {
 			return fmt.Sprintf("Removes %d unused %s, named ones included, holding %s. "+
 				"Their data is deleted for good.", count, plural(count, "volume"), metrics.Bytes(uint64(size)))
 		},
+		Sorts: []Sort{byName(0), bySize(2), byCreated(3), byUses(4)},
 	}
 }
 
@@ -67,12 +68,15 @@ func volumeItem(v docker.Volume, st theme.Styles, now time.Time) Item {
 		size = components.Cell{Text: metrics.Bytes(uint64(v.Size)), Style: st.Text}
 	}
 	it := Item{
-		ID:     v.Name,
-		Size:   v.Size,
-		InUse:  v.RefCount > 0,
-		Key:    v.Name,
-		Label:  v.Name,
-		Search: v.Name + " " + v.Driver,
+		ID:      v.Name,
+		Size:    v.Size,
+		InUse:   v.RefCount > 0,
+		Created: v.Created,
+		Uses:    v.RefCount,
+		Unnamed: anonymousName.MatchString(v.Name),
+		Key:     v.Name,
+		Label:   v.Name,
+		Search:  v.Name + " " + v.Driver,
 		Cells: []components.Cell{
 			name,
 			{Text: v.Driver, Style: st.Muted},

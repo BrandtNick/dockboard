@@ -64,6 +64,7 @@ func Images(th theme.Theme) Spec {
 		},
 		SystemPrune: true,
 		Scan:        true,
+		Sorts:       []Sort{byName(0), bySize(3), byCreated(4), byUses(5)},
 	}
 }
 
@@ -72,10 +73,11 @@ func imageItem(im docker.Image, st theme.Styles, p theme.Palette, now time.Time)
 	ref := im.Repo + ":" + im.Tag
 	// Tagged rows delete by reference, which untags just this row (and
 	// removes the image with its last tag). Dangling rows delete by ID.
-	it := Item{Key: ref, Label: ref, Search: ref + " " + id, ID: im.ID, Size: im.Size, InUse: im.Containers > 0}
+	it := Item{Key: ref, Label: ref, Search: ref + " " + id, ID: im.ID, Size: im.Size, InUse: im.Containers > 0,
+		Created: im.Created, Uses: im.Containers}
 	repo := components.Cell{Text: im.Repo, Style: st.Text}
 	if im.Dangling() {
-		it.Key, it.Label = im.ID, id
+		it.Key, it.Label, it.Unnamed = im.ID, id, true
 		repo = components.Cell{Text: "<none>", Style: lipgloss.NewStyle().Foreground(p.Warning)}
 	}
 	if im.Containers > 0 {

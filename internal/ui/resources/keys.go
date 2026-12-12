@@ -22,6 +22,8 @@ type keyMap struct {
 	Findings    key.Binding
 	Filter      key.Binding
 	ClearFilter key.Binding
+	Sort        key.Binding
+	SortFlip    key.Binding
 }
 
 func defaultKeyMap() keyMap {
@@ -40,6 +42,8 @@ func defaultKeyMap() keyMap {
 		Findings:    key.NewBinding(key.WithKeys("enter"), key.WithHelp("enter", "show findings")),
 		Filter:      key.NewBinding(key.WithKeys("/"), key.WithHelp("/", "filter")),
 		ClearFilter: key.NewBinding(key.WithKeys("esc"), key.WithHelp("esc", "clear filter")),
+		Sort:        key.NewBinding(key.WithKeys("o"), key.WithHelp("o", "sort by next column")),
+		SortFlip:    key.NewBinding(key.WithKeys("O"), key.WithHelp("O", "reverse sort")),
 	}
 }
 
@@ -61,6 +65,6 @@ func (m Model) FullHelp() [][]key.Binding {
 	}
 	return [][]key.Binding{
 		{k.Up, k.Down, k.PageUp, k.PageDown, k.Top, k.Bottom},
-		append(actions, k.Filter, k.ClearFilter),
+		append(actions, k.Filter, k.ClearFilter, k.Sort, k.SortFlip),
 	}
 }

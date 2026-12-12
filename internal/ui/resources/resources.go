@@ -44,6 +44,11 @@ type Item struct {
 	ID    string
 	Size  int64
 	InUse bool
+	// Created, Uses (how many containers use it) and Unnamed feed the
+	// sorts. Unnamed marks untagged images and anonymous volumes.
+	Created time.Time
+	Uses    int64
+	Unnamed bool
 }
 
 // Spec describes one kind of resource.
@@ -66,6 +71,8 @@ type Spec struct {
 	// Scan enables vulnerability scans (keys v and enter). The last column
 	// must be the VULNS column; the page fills it in.
 	Scan bool
+	// Sorts are the orders o cycles through; the first is the default.
+	Sorts []Sort
 }
 
 // Every async message carries the page title, because all pages receive
@@ -148,6 +155,9 @@ type Model struct {
 	scanning map[string]bool
 	findings *findings // open findings list, if any
 
+	sortIdx  int  // index into spec.Sorts
+	sortFlip bool // reverse that sort's usual direction
+
 	width, height int
 }
 
@@ -156,6 +166,9 @@ type Model struct {
 func New(specFor func(theme.Theme) Spec, client docker.Client, th theme.Theme) Model {
 	spec := specFor(th)
 	table := components.NewTable(spec.Columns, components.TableStylesFor(th))
+	if len(spec.Sorts) > 0 {
+		table.SetSort(spec.Sorts[0].Col, spec.Sorts[0].Desc)
+	}
 	return Model{
 		specFor:  specFor,
 		spec:     spec,
@@ -328,6 +341,10 @@ func (m Model) updateKey(msg tea.KeyPressMsg) (page.Page, tea.Cmd) {
 		return m, m.updateFilter(msg)
 	}
 	switch {
+	case key.Matches(msg, m.keys.Sort):
+		m.nextSort()
+	case key.Matches(msg, m.keys.SortFlip):
+		m.flipSort()
 	case key.Matches(msg, m.keys.Filter):
 		m.filtering = true
 		return m, m.filter.Focus()
@@ -513,6 +530,7 @@ func (m *Model) applyFilter() {
 			m.items = append(m.items, it)
 		}
 	}
+	m.sortItems(m.items)
 	rows := make([][]components.Cell, len(m.items))
 	cursor := m.table.Cursor()
 	for i, it := range m.items {

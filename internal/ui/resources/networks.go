@@ -44,6 +44,7 @@ func Networks(th theme.Theme) Spec {
 			return c.PruneNetworks(ctx)
 		},
 		PruneBody: "Removes custom networks that no container uses. bridge, host and none are kept.",
+		Sorts:     []Sort{byName(0), byUses(4)},
 	}
 }
 
@@ -53,6 +54,7 @@ func networkItem(n docker.Network, st theme.Styles) Item {
 		name.Style = st.Muted
 	}
 	it := Item{
+		Uses:   int64(n.Containers),
 		Key:    n.ID,
 		Label:  n.Name,
 		Search: n.Name + " " + n.Driver + " " + n.Subnet,
