@@ -1,4 +1,4 @@
-# dashy
+# Docker CLI Dashy
 
 [![CI](https://github.com/BrandtNick/docker-cli-dashy/actions/workflows/ci.yml/badge.svg)](https://github.com/BrandtNick/docker-cli-dashy/actions/workflows/ci.yml)
 
