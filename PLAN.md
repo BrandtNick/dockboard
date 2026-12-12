@@ -1,4 +1,6 @@
-# dashy: Docker TUI dashboard plan
+# dockboard: Docker TUI dashboard plan
+
+_Started as "dashy"; renamed to dockboard after v1._
 
 A polished, themed terminal dashboard for Docker, built in Go with Bubble Tea.
 
@@ -22,14 +24,14 @@ Out of scope for v1: Compose stack grouping, remote hosts over SSH, Kubernetes, 
 | Styling | Lip Gloss v2 (`charm.land/lipgloss/v2`) |
 | Charts | Hand-rolled block sparklines and area charts (`internal/ui/components/chart.go`). ntcharts v2 supports Bubble Tea v2, but table cells need plain styled text, not chart models |
 | Docker API | Official Go SDK (`github.com/moby/moby/client`; confirm module path at `go get` time) |
-| Config | YAML at `~/.config/dashy/config.yaml` |
+| Config | YAML at `~/.config/dockboard/config.yaml` |
 | Tests | Fake Docker client behind an interface + `teatest` golden snapshots |
 | Demo GIFs | `charmbracelet/vhs` |
 
 ## Architecture
 
 ```
-cmd/dashy/main.go          entrypoint, flags, config load
+cmd/dockboard/main.go      entrypoint, flags, config load
 internal/docker/           thin wrapper over the SDK, behind a DockerAPI interface
   client.go                list/inspect/actions
   events.go                docker events stream -> tea.Msg
@@ -56,7 +58,7 @@ Key design decisions:
 ## Layout
 
 ```
-┌ dashy ─ Containers  Images  Volumes  Networks ──────────── docker 29.10 ┐
+┌ dockboard ─ Containers  Images  Volumes  Networks ──────────── docker 29.10 ┐
 │ NAME          IMAGE         STATUS    CPU        MEM         PORTS      │
 │ ▶ api         app:1.4       Up 3h     ▂▃▅▇▅ 12%  ▃▃▄▄ 210M   8080→80   │
 │   postgres    postgres:17   Up 3h     ▁▁▂▁▁  1%  ▅▅▅▅ 480M   5432      │
@@ -104,4 +106,4 @@ Total: about 3 focused days.
    - Prune unused named volumes too (`docker volume prune -a`)
    - Remove all stopped containers, and stop or restart all running ones (optionally only those matching the current filter)
    - System-wide prune of containers, images, networks and build cache in one step (`docker system prune`), with build cache shown in the disk summary
-5. ✅ Done: security scanning: scan images for known CVEs with an external scanner (Trivy or Grype, whichever is on PATH), show severity counts as a column in the Images tab, and a per-image findings view. None is installed yet, so dashy should say how to install one instead of failing
+5. ✅ Done: security scanning: scan images for known CVEs with an external scanner (Trivy or Grype, whichever is on PATH), show severity counts as a column in the Images tab, and a per-image findings view. None is installed yet, so dockboard should say how to install one instead of failing

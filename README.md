@@ -1,10 +1,10 @@
-# Docker CLI Dashy
+# dockboard
 
-[![CI](https://github.com/BrandtNick/docker-cli-dashy/actions/workflows/ci.yml/badge.svg)](https://github.com/BrandtNick/docker-cli-dashy/actions/workflows/ci.yml)
+[![CI](https://github.com/BrandtNick/dockboard/actions/workflows/ci.yml/badge.svg)](https://github.com/BrandtNick/dockboard/actions/workflows/ci.yml)
 
 A themed terminal dashboard for Docker. Watch containers live, read their logs, and clean up images, volumes and networks without leaving the keyboard.
 
-![dashy showing a Compose stack with live CPU and memory charts](docs/screenshot.svg)
+![dockboard showing a Compose stack with live CPU and memory charts](docs/screenshot.svg)
 
 ## Features
 
@@ -27,24 +27,24 @@ A themed terminal dashboard for Docker. Watch containers live, read their logs, 
 ## Install
 
 ```sh
-go install github.com/BrandtNick/docker-cli-dashy/cmd/dashy@latest
+go install github.com/BrandtNick/dockboard/cmd/dockboard@latest
 ```
 
 Or build from a checkout:
 
 ```sh
-go build -o bin/dashy ./cmd/dashy
-./bin/dashy
+go build -o bin/dockboard ./cmd/dockboard
+./bin/dockboard
 ```
 
 ## Usage
 
 ```sh
-dashy                      # theme from the config file, else tokyonight
-dashy --theme synthwave    # override the theme for this run
+dockboard                    # theme from the config file, else tokyonight
+dockboard --theme synthwave  # override the theme for this run
 ```
 
-dashy connects the same way the `docker` CLI does: through `DOCKER_HOST` and the other `DOCKER_*` variables, or the local socket. If the daemon is unreachable, the header says so and dashy keeps retrying.
+dockboard connects the same way the `docker` CLI does: through `DOCKER_HOST` and the other `DOCKER_*` variables, or the local socket. If the daemon is unreachable, the header says so and dockboard keeps retrying.
 
 ## Keys
 
@@ -100,7 +100,7 @@ dashy connects the same way the `docker` CLI does: through `DOCKER_HOST` and the
 
 ## Themes
 
-Press `T` to cycle. Each theme paints the terminal background while dashy runs; your own colors come back when it exits.
+Press `T` to cycle. Each theme paints the terminal background while dockboard runs; your own colors come back when it exits.
 
 | | |
 |---|---|
@@ -110,7 +110,7 @@ Press `T` to cycle. Each theme paints the terminal background while dashy runs; 
 
 ## Configuration
 
-dashy reads `$XDG_CONFIG_HOME/dashy/config.yaml`, usually `~/.config/dashy/config.yaml`. The file is optional and is created when you switch themes with `T`.
+dockboard reads `$XDG_CONFIG_HOME/dockboard/config.yaml`, usually `~/.config/dockboard/config.yaml`. The file is optional and is created when you switch themes with `T`.
 
 ```yaml
 theme: gruvbox   # tokyonight, gruvbox, nord, synthwave, matrix or solarized-light
@@ -123,7 +123,7 @@ Unknown keys are rejected with an error naming the file, so typos do not pass si
 ## Development
 
 ```sh
-make run       # go run ./cmd/dashy
+make run       # go run ./cmd/dockboard
 make test      # unit tests, no Docker needed
 make lint      # golangci-lint
 go test -tags integration ./internal/docker   # read-only checks against the local daemon

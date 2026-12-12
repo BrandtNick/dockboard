@@ -4,14 +4,14 @@
 <circle cx="40" cy="19" r="6" fill="#FEBC2E"/>
 <circle cx="60" cy="19" r="6" fill="#28C840"/>
 <g font-family="'JetBrains Mono','DejaVu Sans Mono',Menlo,Consolas,monospace" font-size="14">
-<text x="28.4" y="63.5" fill="#88C0D0" font-weight="bold" textLength="42.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">dashy</text>
-<rect x="78.8" y="50.0" width="8.4" height="18.0" fill="#88C0D0"/>
-<rect x="87.2" y="50.0" width="84.0" height="18.0" fill="#88C0D0"/>
-<text x="87.2" y="63.5" fill="#000000" font-weight="bold" textLength="84.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Containers</text>
-<rect x="171.2" y="50.0" width="8.4" height="18.0" fill="#88C0D0"/>
-<text x="188.0" y="63.5" fill="#8C99B3" textLength="50.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Images</text>
-<text x="255.2" y="63.5" fill="#8C99B3" textLength="58.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Volumes</text>
-<text x="330.8" y="63.5" fill="#8C99B3" textLength="67.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Networks</text>
+<text x="28.4" y="63.5" fill="#88C0D0" font-weight="bold" textLength="75.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve">dockboard</text>
+<rect x="112.4" y="50.0" width="8.4" height="18.0" fill="#88C0D0"/>
+<rect x="120.8" y="50.0" width="84.0" height="18.0" fill="#88C0D0"/>
+<text x="120.8" y="63.5" fill="#000000" font-weight="bold" textLength="84.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Containers</text>
+<rect x="204.8" y="50.0" width="8.4" height="18.0" fill="#88C0D0"/>
+<text x="221.6" y="63.5" fill="#8C99B3" textLength="50.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Images</text>
+<text x="288.8" y="63.5" fill="#8C99B3" textLength="58.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Volumes</text>
+<text x="364.4" y="63.5" fill="#8C99B3" textLength="67.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Networks</text>
 <text x="944.0" y="63.5" fill="#8C99B3" textLength="109.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">docker 29.1.0</text>
 <text x="20.0" y="81.5" fill="#4C566A" textLength="1041.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve">╭──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮</text>
 <text x="20.0" y="99.5" fill="#4C566A" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">│</text>

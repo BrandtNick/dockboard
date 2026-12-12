@@ -47,5 +47,5 @@ jobs:
         with:
           go-version-file: go.mod
       - name: Start a container so stats and logs have something to read
-        run: docker run -d --name dashy-ci busybox sh -c 'while true; do echo tick; sleep 1; done'
+        run: docker run -d --name dockboard-ci busybox sh -c 'while true; do echo tick; sleep 1; done'
       - run: go test -tags integration -v -timeout 120s ./internal/docker

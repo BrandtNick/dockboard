@@ -12,12 +12,12 @@ Set Padding 16
 Set TypingSpeed 60ms
 
 Hide
-Type "go build -o bin/dashy ./cmd/dashy && clear"
+Type "go build -o bin/dockboard ./cmd/dockboard && clear"
 Enter
 Sleep 3s
 Show
 
-Type "./bin/dashy"
+Type "./bin/dockboard"
 Enter
 Sleep 4s
 
