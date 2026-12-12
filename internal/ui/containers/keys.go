@@ -17,6 +17,7 @@ type keyMap struct {
 	Filter      key.Binding
 	ClearFilter key.Binding
 	Panel       key.Binding
+	Logs        key.Binding
 }
 
 func defaultKeyMap() keyMap {
@@ -35,18 +36,25 @@ func defaultKeyMap() keyMap {
 		Filter:      key.NewBinding(key.WithKeys("/"), key.WithHelp("/", "filter")),
 		ClearFilter: key.NewBinding(key.WithKeys("esc"), key.WithHelp("esc", "clear filter")),
 		Panel:       key.NewBinding(key.WithKeys("p"), key.WithHelp("p", "stats panel")),
+		Logs:        key.NewBinding(key.WithKeys("l"), key.WithHelp("l", "logs")),
 	}
 }
 
 func (m Model) ShortHelp() []key.Binding {
-	return []key.Binding{m.keys.Start, m.keys.Stop, m.keys.Restart, m.keys.Delete, m.keys.Shell, m.keys.Filter}
+	if m.logsOpen {
+		return m.logsView.ShortHelp()
+	}
+	return []key.Binding{m.keys.Start, m.keys.Stop, m.keys.Restart, m.keys.Delete, m.keys.Shell, m.keys.Logs, m.keys.Filter}
 }
 
 func (m Model) FullHelp() [][]key.Binding {
+	if m.logsOpen {
+		return m.logsView.FullHelp()
+	}
 	k := m.keys
 	return [][]key.Binding{
 		{k.Up, k.Down, k.PageUp, k.PageDown, k.Top, k.Bottom},
-		{k.Start, k.Stop, k.Restart, k.Delete, k.Shell},
+		{k.Start, k.Stop, k.Restart, k.Delete, k.Shell, k.Logs},
 		{k.Filter, k.ClearFilter, k.Panel},
 	}
 }

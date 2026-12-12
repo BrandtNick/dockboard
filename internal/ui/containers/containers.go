@@ -13,6 +13,7 @@ import (
 	"github.com/BrandtNick/docker-cli-dashy/internal/docker"
 	"github.com/BrandtNick/docker-cli-dashy/internal/theme"
 	"github.com/BrandtNick/docker-cli-dashy/internal/ui/components"
+	"github.com/BrandtNick/docker-cli-dashy/internal/ui/logs"
 	"github.com/BrandtNick/docker-cli-dashy/internal/ui/page"
 )
 
@@ -27,6 +28,7 @@ type Model struct {
 	client        docker.Client
 	styles        theme.Styles
 	palette       theme.Palette
+	theme         theme.Theme
 	keys          keyMap
 	table         components.Table
 	items         []docker.Container
@@ -54,6 +56,9 @@ type Model struct {
 	statsGen int
 
 	showPanel bool
+
+	logsView logs.Model
+	logsOpen bool
 }
 
 func New(client docker.Client, th theme.Theme) Model {
@@ -85,7 +90,9 @@ func New(client docker.Client, th theme.Theme) Model {
 
 func (m Model) Title() string { return "Containers" }
 
-func (m Model) CapturingInput() bool { return m.confirm.IsOpen() || m.filtering }
+func (m Model) CapturingInput() bool {
+	return m.confirm.IsOpen() || m.filtering || (m.logsOpen && m.logsView.CapturingInput())
+}
 
 func (m Model) Init() tea.Cmd {
 	return tea.Batch(m.load(), m.startStream(), fallbackTick())
@@ -100,7 +107,8 @@ func (m Model) load() tea.Cmd {
 	}
 }
 
-func (m Model) Update(msg tea.Msg) (page.Page, tea.Cmd) {
+// updateList handles everything except the log viewer.
+func (m Model) updateList(msg tea.Msg) (Model, tea.Cmd) {
 	if next, cmd, ok := m.updateLive(msg); ok {
 		return next, cmd
 	}
@@ -149,6 +157,8 @@ func (m Model) Update(msg tea.Msg) (page.Page, tea.Cmd) {
 			m.askDelete()
 		case key.Matches(msg, m.keys.Shell):
 			return m, m.openShell()
+		case key.Matches(msg, m.keys.Logs):
+			return m, m.openLogs()
 		case key.Matches(msg, m.keys.Start):
 			return m, m.actOnSelected("start", "Starting", "Started", m.client.Start)
 		case key.Matches(msg, m.keys.Stop):
@@ -230,11 +240,15 @@ func (m Model) Selected() (docker.Container, bool) {
 func (m Model) SetSize(width, height int) page.Page {
 	m.width, m.height = width, height
 	m.layout()
+	m.logsView.SetSize(width, height)
 	m.filter.SetWidth(max(width-lipgloss.Width(m.filter.Prompt)-1, 1))
 	return m
 }
 
 func (m Model) View() string {
+	if m.logsOpen {
+		return m.logsView.View()
+	}
 	switch {
 	case m.err != nil && !m.loaded:
 		return m.centered(lipgloss.JoinVertical(lipgloss.Center,
