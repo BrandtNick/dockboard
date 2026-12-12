@@ -18,9 +18,12 @@ var (
 	searchCancel = key.NewBinding(key.WithKeys("esc"))
 )
 
-// updateSearch handles keys while the search box is open. Enter searches and
-// jumps to the nearest match at or above the bottom of the screen; esc
-// closes the box and clears the search.
+// searchCountWidth is the room kept beside the search box for the count.
+const searchCountWidth = 14
+
+// updateSearch handles keys while the search box is open. Matches highlight
+// as you type. Enter jumps to the nearest match at or above the bottom of
+// the screen; esc closes the box and clears the search.
 func (m Model) updateSearch(msg tea.KeyPressMsg) (Model, tea.Cmd) {
 	switch {
 	case key.Matches(msg, searchAccept):
@@ -36,8 +39,26 @@ func (m Model) updateSearch(msg tea.KeyPressMsg) (Model, tea.Cmd) {
 		return m, nil
 	}
 	var cmd tea.Cmd
+	prev := m.search.Value()
 	m.search, cmd = m.search.Update(msg)
+	if v := m.search.Value(); v != prev {
+		m.setQuery(v)
+	}
 	return m, cmd
+}
+
+// liveCount is shown beside the search box while typing.
+func (m Model) liveCount() string {
+	switch n := len(m.matches); {
+	case m.query == "":
+		return ""
+	case n == 0:
+		return "no matches"
+	case n == 1:
+		return "1 match"
+	default:
+		return fmt.Sprintf("%d matches", n)
+	}
 }
 
 // ClearSearch removes the active search.

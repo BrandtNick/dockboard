@@ -60,6 +60,30 @@ func TestCurrentMatchLineMarked(t *testing.T) {
 	}
 }
 
+func TestHighlightsWhileTyping(t *testing.T) {
+	h := open(t)
+	h.send("GET /health", "POST /login", "GET /health")
+	h.keys(tea.KeyPressMsg{Code: '/', Text: "/"})
+	h.typeText("heal")
+	if len(h.m.matches) != 2 {
+		t.Fatalf("matches while typing = %v, want 2 before enter", h.m.matches)
+	}
+	if !strings.Contains(h.screen(), "2 matches") {
+		t.Fatalf("live count missing:\n%s", h.screen())
+	}
+	if !strings.Contains(h.m.rendered[0], "\x1b[") || !strings.Contains(ansi.Strip(h.m.rendered[0]), "GET /health") {
+		t.Fatal("matching line should already be highlighted")
+	}
+	h.typeText("zzz")
+	if !strings.Contains(h.screen(), "no matches") {
+		t.Fatalf("expected no matches:\n%s", h.screen())
+	}
+	h.keys(esc)
+	if h.m.query != "" || len(h.m.matches) != 0 {
+		t.Fatal("esc while typing should clear the search")
+	}
+}
+
 func TestNextPrevWrapAround(t *testing.T) {
 	h := open(t)
 	h.send("a x", "b", "c x", "d x")

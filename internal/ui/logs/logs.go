@@ -288,7 +288,7 @@ func (m *Model) SetSize(width, height int) {
 	m.width, m.height = width, height
 	m.vp.SetWidth(width)
 	m.vp.SetHeight(max(height-2, 0)) // title and status lines
-	m.search.SetWidth(max(width-4, 1))
+	m.search.SetWidth(max(width-searchCountWidth-4, 1))
 	if m.follow {
 		m.vp.GotoBottom()
 	}
@@ -316,10 +316,11 @@ func (m Model) titleView() string {
 }
 
 func (m Model) statusView() string {
-	if m.searching {
-		return m.search.View()
-	}
 	muted := lipgloss.NewStyle().Foreground(m.th.Palette.Muted)
+	if m.searching {
+		return lipgloss.NewStyle().MaxWidth(m.width).Render(
+			m.search.View() + muted.Render("  "+m.liveCount()))
+	}
 	parts := []string{fmt.Sprintf("%d lines", len(m.lines))}
 	if m.vp.SoftWrap {
 		parts = append(parts, "wrap")
