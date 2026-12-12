@@ -20,7 +20,7 @@ Out of scope for v1: Compose stack grouping, remote hosts over SSH, Kubernetes, 
 | TUI framework | Bubble Tea v2 (`charm.land/bubbletea/v2`) |
 | Widgets | Bubbles v2 (`charm.land/bubbles/v2`: table, viewport, textinput, help, key, spinner) |
 | Styling | Lip Gloss v2 (`charm.land/lipgloss/v2`) |
-| Charts | `NimbleMarkets/ntcharts` (sparklines, time-series line chart; check v2 compatibility in phase 3, else hand-roll sparklines) |
+| Charts | Hand-rolled block sparklines and area charts (`internal/ui/components/chart.go`). ntcharts v2 supports Bubble Tea v2, but table cells need plain styled text, not chart models |
 | Docker API | Official Go SDK (`github.com/moby/moby/client`; confirm module path at `go get` time) |
 | Config | YAML at `~/.config/dashy/config.yaml` |
 | Tests | Fake Docker client behind an interface + `teatest` golden snapshots |
