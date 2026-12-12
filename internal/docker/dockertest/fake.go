@@ -3,6 +3,7 @@ package dockertest
 
 import (
 	"context"
+	"io"
 	"sync"
 
 	"github.com/BrandtNick/docker-cli-dashy/internal/docker"
@@ -17,12 +18,23 @@ type Fake struct {
 	// "remove <id>" or "remove --force <id>".
 	Calls  []string
 	Events chan docker.Event
+	// StatsFeeds holds one channel per container ID; tests send samples on
+	// it and close it to end the stream. Missing IDs get a stream that ends
+	// immediately.
+	StatsFeeds map[string]chan docker.Stats
+
+	statsOpened []string
 }
 
 var _ docker.Client = (*Fake)(nil)
 
 func New(items ...docker.Container) *Fake {
-	return &Fake{Items: items, Version: "29.0.0-test", Events: make(chan docker.Event, 16)}
+	return &Fake{
+		Items:      items,
+		Version:    "29.0.0-test",
+		Events:     make(chan docker.Event, 16),
+		StatsFeeds: map[string]chan docker.Stats{},
+	}
 }
 
 func (f *Fake) ServerVersion(context.Context) (string, error) {
@@ -47,6 +59,42 @@ func (f *Fake) ContainerEvents(ctx context.Context) (<-chan docker.Event, <-chan
 		errc <- ctx.Err()
 	}()
 	return f.Events, errc
+}
+
+func (f *Fake) Stats(ctx context.Context, id string) (<-chan docker.Stats, <-chan error) {
+	f.mu.Lock()
+	feed, ok := f.StatsFeeds[id]
+	f.statsOpened = append(f.statsOpened, id)
+	f.mu.Unlock()
+
+	out := make(chan docker.Stats)
+	errc := make(chan error, 1)
+	go func() {
+		defer close(out)
+		if !ok {
+			errc <- io.EOF
+			return
+		}
+		for {
+			select {
+			case s, open := <-feed:
+				if !open {
+					errc <- io.EOF
+					return
+				}
+				select {
+				case out <- s:
+				case <-ctx.Done():
+					errc <- ctx.Err()
+					return
+				}
+			case <-ctx.Done():
+				errc <- ctx.Err()
+				return
+			}
+		}
+	}()
+	return out, errc
 }
 
 func (f *Fake) record(call string) error {
@@ -74,6 +122,13 @@ func (f *Fake) SetErr(err error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.Err = err
+}
+
+// StatsOpened lists the container IDs Stats was called for, in order.
+func (f *Fake) StatsOpened() []string {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return append([]string(nil), f.statsOpened...)
 }
 
 func (f *Fake) CallLog() []string {
