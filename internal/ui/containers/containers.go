@@ -103,6 +103,8 @@ func (m Model) Update(msg tea.Msg) (page.Page, tea.Cmd) {
 		}
 	case actionDoneMsg:
 		return m, m.handleActionDone(msg)
+	case shellDoneMsg:
+		return m, m.handleShellDone(msg)
 	case clearStatusMsg:
 		if msg.id == m.status.id {
 			m.status.text = ""
@@ -114,6 +116,8 @@ func (m Model) Update(msg tea.Msg) (page.Page, tea.Cmd) {
 		switch {
 		case key.Matches(msg, m.keys.Delete):
 			m.askDelete()
+		case key.Matches(msg, m.keys.Shell):
+			return m, m.openShell()
 		case key.Matches(msg, m.keys.Start):
 			return m, m.actOnSelected("start", "Starting", "Started", m.client.Start)
 		case key.Matches(msg, m.keys.Stop):
