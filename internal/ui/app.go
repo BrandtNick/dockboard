@@ -1,6 +1,10 @@
 package ui
 
 import (
+	"context"
+	"strings"
+	"time"
+
 	"charm.land/bubbles/v2/help"
 	"charm.land/bubbles/v2/key"
 	tea "charm.land/bubbletea/v2"
@@ -12,14 +16,25 @@ import (
 	"github.com/BrandtNick/docker-cli-dashy/internal/ui/page"
 )
 
+const versionRetry = 5 * time.Second
+
+type versionMsg struct {
+	version string
+	err     error
+}
+
+type retryVersionMsg struct{}
+
 type App struct {
-	theme  theme.Theme
-	keys   keyMap
-	help   help.Model
-	pages  []page.Page
-	active int
-	width  int
-	height int
+	client  docker.Client
+	theme   theme.Theme
+	keys    keyMap
+	help    help.Model
+	pages   []page.Page
+	active  int
+	width   int
+	height  int
+	version string
 }
 
 func NewApp(th theme.Theme, client docker.Client) App {
@@ -29,19 +44,36 @@ func NewApp(th theme.Theme, client docker.Client) App {
 	for _, title := range []string{"Images", "Volumes", "Networks"} {
 		pages = append(pages, placeholderPage{title: title, styles: th.Styles})
 	}
-	return App{theme: th, keys: defaultKeyMap(), help: h, pages: pages}
+	return App{client: client, theme: th, keys: defaultKeyMap(), help: h, pages: pages}
 }
 
 func (a App) Init() tea.Cmd {
-	cmds := make([]tea.Cmd, 0, len(a.pages))
+	cmds := []tea.Cmd{a.fetchVersion()}
 	for _, p := range a.pages {
 		cmds = append(cmds, p.Init())
 	}
 	return tea.Batch(cmds...)
 }
 
+func (a App) fetchVersion() tea.Cmd {
+	return func() tea.Msg {
+		ctx, cancel := context.WithTimeout(context.Background(), versionRetry)
+		defer cancel()
+		v, err := a.client.ServerVersion(ctx)
+		return versionMsg{version: v, err: err}
+	}
+}
+
 func (a App) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	switch msg := msg.(type) {
+	case versionMsg:
+		if msg.err != nil {
+			return a, tea.Tick(versionRetry, func(time.Time) tea.Msg { return retryVersionMsg{} })
+		}
+		a.version = msg.version
+		return a, nil
+	case retryVersionMsg:
+		return a, a.fetchVersion()
 	case tea.WindowSizeMsg:
 		a.width, a.height = msg.Width, msg.Height
 		a.help.SetWidth(msg.Width)
@@ -118,5 +150,14 @@ func (a App) headerView() string {
 		}
 		parts = append(parts, style.Render(p.Title()))
 	}
-	return lipgloss.JoinHorizontal(lipgloss.Top, parts...)
+	left := lipgloss.JoinHorizontal(lipgloss.Top, parts...)
+	if a.version == "" {
+		return left
+	}
+	right := st.Muted.Padding(0, 1).Render("docker " + a.version)
+	gap := a.width - lipgloss.Width(left) - lipgloss.Width(right)
+	if gap < 1 {
+		return left
+	}
+	return left + strings.Repeat(" ", gap) + right
 }

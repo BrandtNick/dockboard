@@ -118,6 +118,19 @@ func TestMessageRouting(t *testing.T) {
 	}
 }
 
+func TestHeaderShowsDockerVersion(t *testing.T) {
+	m, _ := newTestApp(t).Update(tea.WindowSizeMsg{Width: 80, Height: 24})
+	a := m.(App)
+	m, _ = a.Update(a.fetchVersion()())
+	header := m.(App).headerView()
+	if !strings.Contains(header, "docker 29.0.0-test") {
+		t.Fatalf("header missing version: %q", header)
+	}
+	if w := lipgloss.Width(header); w != 80 {
+		t.Fatalf("header width %d, want 80", w)
+	}
+}
+
 func TestViewFillsWindow(t *testing.T) {
 	m, _ := newTestApp(t).Update(tea.WindowSizeMsg{Width: 80, Height: 24})
 	out := m.(App).View().Content
