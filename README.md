@@ -4,7 +4,7 @@
 
 A themed terminal dashboard for Docker. Watch containers live, read their logs, and clean up images, volumes and networks without leaving the keyboard.
 
-![dashy demo](demo.gif)
+![dashy showing a Compose stack with live CPU and memory charts](docs/screenshot.svg)
 
 ## Features
 
@@ -118,7 +118,7 @@ go test -tags integration ./internal/docker   # read-only checks against the loc
 
 The UI is tested against an in-memory fake of the Docker client (`internal/docker/dockertest`), so tests never touch your containers.
 
-To re-record the demo, install [VHS](https://github.com/charmbracelet/vhs) and run `vhs demo.tape`.
+The screenshot above is rendered from made-up demo containers, not a real daemon: `go run ./internal/tools/screenshot`. To record an animated demo against your own daemon, install [VHS](https://github.com/charmbracelet/vhs) and run `vhs demo.tape`.
 
 ## Roadmap
 
