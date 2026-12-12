@@ -9,6 +9,8 @@ type Page interface {
 	Title() string
 	Init() tea.Cmd
 	Update(tea.Msg) (Page, tea.Cmd)
-	// View renders into exactly width x height cells.
-	View(width, height int) string
+	// SetSize is called whenever the space available to the page changes.
+	SetSize(width, height int) Page
+	// View renders into exactly the size given by the last SetSize.
+	View() string
 }

@@ -123,4 +123,10 @@ func TestViewFillsWindow(t *testing.T) {
 	if w, h := lipgloss.Width(out), lipgloss.Height(out); w != 80 || h != 24 {
 		t.Fatalf("view is %dx%d, want 80x24", w, h)
 	}
+
+	a, _ := press(m.(App), tea.KeyPressMsg{Code: '?', Text: "?"})
+	out = a.View().Content
+	if w, h := lipgloss.Width(out), lipgloss.Height(out); w != 80 || h != 24 {
+		t.Fatalf("view with full help is %dx%d, want 80x24", w, h)
+	}
 }

@@ -9,8 +9,9 @@ import (
 )
 
 type placeholderPage struct {
-	title  string
-	styles theme.Styles
+	title         string
+	styles        theme.Styles
+	width, height int
 }
 
 func (p placeholderPage) Title() string { return p.title }
@@ -19,7 +20,12 @@ func (p placeholderPage) Init() tea.Cmd { return nil }
 
 func (p placeholderPage) Update(tea.Msg) (page.Page, tea.Cmd) { return p, nil }
 
-func (p placeholderPage) View(width, height int) string {
-	return lipgloss.Place(width, height, lipgloss.Center, lipgloss.Center,
+func (p placeholderPage) SetSize(width, height int) page.Page {
+	p.width, p.height = width, height
+	return p
+}
+
+func (p placeholderPage) View() string {
+	return lipgloss.Place(p.width, p.height, lipgloss.Center, lipgloss.Center,
 		p.styles.Muted.Render(p.title+" coming soon"))
 }

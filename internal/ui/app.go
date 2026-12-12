@@ -43,14 +43,14 @@ func (a App) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case tea.WindowSizeMsg:
 		a.width, a.height = msg.Width, msg.Height
 		a.help.SetWidth(msg.Width)
-		return a, nil
+		return a.resizePages(), nil
 	case tea.KeyPressMsg:
 		switch {
 		case key.Matches(msg, a.keys.Quit):
 			return a, tea.Quit
 		case key.Matches(msg, a.keys.Help):
 			a.help.ShowAll = !a.help.ShowAll
-			return a, nil
+			return a.resizePages(), nil
 		case key.Matches(msg, a.keys.NextTab):
 			a.active = (a.active + 1) % len(a.pages)
 			return a, nil
@@ -78,21 +78,32 @@ func (a App) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 }
 
 func (a App) View() tea.View {
-	st := a.theme.Styles
 	header := a.headerView()
-	footer := lipgloss.NewStyle().Padding(0, 1).Render(a.help.View(a.keys))
+	footer := a.footerView()
 
 	var body string
 	if a.width > 0 && a.height > 0 {
-		frameW, frameH := st.Frame.GetFrameSize()
-		innerW := max(a.width-frameW, 0)
-		innerH := max(a.height-lipgloss.Height(header)-lipgloss.Height(footer)-frameH, 0)
-		body = st.Frame.Render(a.pages[a.active].View(innerW, innerH))
+		body = a.theme.Styles.Frame.Render(a.pages[a.active].View())
 	}
 
 	v := tea.NewView(lipgloss.JoinVertical(lipgloss.Left, header, body, footer))
 	v.AltScreen = true
 	return v
+}
+
+func (a App) footerView() string {
+	return lipgloss.NewStyle().Padding(0, 1).Render(a.help.View(a.keys))
+}
+
+// resizePages tells every page how much room the frame leaves it.
+func (a App) resizePages() App {
+	frameW, frameH := a.theme.Styles.Frame.GetFrameSize()
+	w := max(a.width-frameW, 0)
+	h := max(a.height-lipgloss.Height(a.headerView())-lipgloss.Height(a.footerView())-frameH, 0)
+	for i, p := range a.pages {
+		a.pages[i] = p.SetSize(w, h)
+	}
+	return a
 }
 
 func (a App) headerView() string {
