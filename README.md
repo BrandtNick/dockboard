@@ -15,7 +15,7 @@ A themed terminal dashboard for Docker. Watch containers live, read their logs, 
 - **Images, volumes and networks:** disk usage summaries including build cache, delete, prune, prune-all and system prune, each behind a confirm dialog
 - **Bulk actions:** stop, restart or remove many containers at once, limited to the current filter
 - **Security scanning:** scan images with Trivy or Grype and see severity counts per image and the full findings
-- **Themes:** dark, light, catppuccin and dracula, switchable while running and remembered between runs
+- **Themes:** Tokyo Night, Gruvbox, Nord, Synthwave, Matrix and Solarized Light, each with its own background, switchable while running and remembered between runs
 
 ## Requirements
 
@@ -40,8 +40,8 @@ go build -o bin/dashy ./cmd/dashy
 ## Usage
 
 ```sh
-dashy                    # theme from the config file, else dark
-dashy --theme dracula    # override the theme for this run
+dashy                      # theme from the config file, else tokyonight
+dashy --theme synthwave    # override the theme for this run
 ```
 
 dashy connects the same way the `docker` CLI does: through `DOCKER_HOST` and the other `DOCKER_*` variables, or the local socket. If the daemon is unreachable, the header says so and dashy keeps retrying.
@@ -97,13 +97,25 @@ dashy connects the same way the `docker` CLI does: through `DOCKER_HOST` and the
 | `v` / `enter` | Scan the image for known vulnerabilities / show the findings (Images) |
 | `/`, `esc` | Filter, clear the filter |
 
+## Themes
+
+Press `T` to cycle. Each theme paints the terminal background while dashy runs; your own colors come back when it exits.
+
+| | |
+|---|---|
+| **tokyonight** (default)<br><img src="docs/themes/tokyonight.svg" width="420" alt="tokyonight theme"> | **gruvbox**<br><img src="docs/themes/gruvbox.svg" width="420" alt="gruvbox theme"> |
+| **nord**<br><img src="docs/themes/nord.svg" width="420" alt="nord theme"> | **synthwave**<br><img src="docs/themes/synthwave.svg" width="420" alt="synthwave theme"> |
+| **matrix**<br><img src="docs/themes/matrix.svg" width="420" alt="matrix theme"> | **solarized-light**<br><img src="docs/themes/solarized-light.svg" width="420" alt="solarized-light theme"> |
+
 ## Configuration
 
 dashy reads `$XDG_CONFIG_HOME/dashy/config.yaml`, usually `~/.config/dashy/config.yaml`. The file is optional and is created when you switch themes with `T`.
 
 ```yaml
-theme: catppuccin   # dark, light, catppuccin or dracula
+theme: gruvbox   # tokyonight, gruvbox, nord, synthwave, matrix or solarized-light
 ```
+
+The original theme names (`dark`, `light`, `catppuccin`, `dracula`) still work and load their closest replacement.
 
 Unknown keys are rejected with an error naming the file, so typos do not pass silently. The `--theme` flag overrides the file.
 
@@ -118,7 +130,7 @@ go test -tags integration ./internal/docker   # read-only checks against the loc
 
 The UI is tested against an in-memory fake of the Docker client (`internal/docker/dockertest`), so tests never touch your containers.
 
-The screenshot above is rendered from made-up demo containers, not a real daemon: `go run ./internal/tools/screenshot`. To record an animated demo against your own daemon, install [VHS](https://github.com/charmbracelet/vhs) and run `vhs demo.tape`.
+The screenshots are rendered from made-up demo containers, not a real daemon: `go run ./internal/tools/screenshot -all`. To record an animated demo against your own daemon, install [VHS](https://github.com/charmbracelet/vhs) and run `vhs demo.tape`.
 
 ## Roadmap
 

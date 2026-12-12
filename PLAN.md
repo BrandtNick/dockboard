@@ -41,7 +41,7 @@ internal/ui/
   logs/                    viewport + search
   images/ volumes/ networks/
   components/              confirm dialog, toast, status bar, help overlay
-internal/theme/            palettes + lipgloss styles (dark, light, catppuccin, dracula)
+internal/theme/            palettes + lipgloss styles (tokyonight, gruvbox, nord, synthwave, matrix, solarized-light)
 internal/config/           config file + defaults
 ```
 
