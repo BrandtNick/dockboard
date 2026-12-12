@@ -82,7 +82,7 @@ func New(client docker.Client, th theme.Theme) Model {
 		keys:      defaultKeyMap(),
 		table:     table,
 		confirm:   components.NewConfirm(th),
-		filter:    newFilterInput(th),
+		filter:    components.NewFilterInput(th, "filter by name or image"),
 		streams:   map[string]*statStream{},
 		showPanel: true,
 	}

@@ -16,6 +16,7 @@ import (
 
 	"github.com/BrandtNick/docker-cli-dashy/internal/docker"
 	"github.com/BrandtNick/docker-cli-dashy/internal/theme"
+	"github.com/BrandtNick/docker-cli-dashy/internal/ui/components"
 )
 
 const (
@@ -90,7 +91,7 @@ func New(client docker.Client, th theme.Theme, c docker.Container) (Model, tea.C
 		vp:         vp,
 		follow:     true,
 		timestamps: true,
-		search:     newSearchInput(th),
+		search:     components.NewFilterInput(th, "search logs"),
 		current:    -1,
 	}
 	session := m.session

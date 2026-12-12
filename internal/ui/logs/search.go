@@ -8,30 +8,15 @@ import (
 	"strings"
 
 	"charm.land/bubbles/v2/key"
-	"charm.land/bubbles/v2/textinput"
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/x/ansi"
-
-	"github.com/BrandtNick/docker-cli-dashy/internal/theme"
 )
 
 var (
 	searchAccept = key.NewBinding(key.WithKeys("enter"))
 	searchCancel = key.NewBinding(key.WithKeys("esc"))
 )
-
-func newSearchInput(th theme.Theme) textinput.Model {
-	ti := textinput.New()
-	ti.Prompt = "/ "
-	ti.Placeholder = "search logs"
-	st := textinput.DefaultStyles(true)
-	st.Focused.Prompt = lipgloss.NewStyle().Foreground(th.Palette.Primary)
-	st.Focused.Text = lipgloss.NewStyle().Foreground(th.Palette.Text)
-	st.Focused.Placeholder = lipgloss.NewStyle().Foreground(th.Palette.Muted)
-	ti.SetStyles(st)
-	return ti
-}
 
 // updateSearch handles keys while the search box is open. Enter searches and
 // jumps to the nearest match at or above the bottom of the screen; esc
