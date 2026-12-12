@@ -22,6 +22,8 @@ type Fake struct {
 	// it and close it to end the stream. Missing IDs get a stream that ends
 	// immediately.
 	StatsFeeds map[string]chan docker.Stats
+	// LogFeeds works like StatsFeeds for log lines.
+	LogFeeds map[string]chan docker.LogLine
 
 	statsOpened []string
 }
@@ -34,6 +36,7 @@ func New(items ...docker.Container) *Fake {
 		Version:    "29.0.0-test",
 		Events:     make(chan docker.Event, 16),
 		StatsFeeds: map[string]chan docker.Stats{},
+		LogFeeds:   map[string]chan docker.LogLine{},
 	}
 }
 
@@ -66,8 +69,20 @@ func (f *Fake) Stats(ctx context.Context, id string) (<-chan docker.Stats, <-cha
 	feed, ok := f.StatsFeeds[id]
 	f.statsOpened = append(f.statsOpened, id)
 	f.mu.Unlock()
+	return relay(ctx, feed, ok)
+}
 
-	out := make(chan docker.Stats)
+func (f *Fake) Logs(ctx context.Context, id string, _ int) (<-chan docker.LogLine, <-chan error) {
+	f.mu.Lock()
+	feed, ok := f.LogFeeds[id]
+	f.mu.Unlock()
+	return relay(ctx, feed, ok)
+}
+
+// relay forwards a test feed until it closes (io.EOF) or ctx ends. Without
+// a feed the stream ends at once.
+func relay[T any](ctx context.Context, feed <-chan T, ok bool) (<-chan T, <-chan error) {
+	out := make(chan T)
 	errc := make(chan error, 1)
 	go func() {
 		defer close(out)
@@ -77,13 +92,13 @@ func (f *Fake) Stats(ctx context.Context, id string) (<-chan docker.Stats, <-cha
 		}
 		for {
 			select {
-			case s, open := <-feed:
+			case v, open := <-feed:
 				if !open {
 					errc <- io.EOF
 					return
 				}
 				select {
-				case out <- s:
+				case out <- v:
 				case <-ctx.Done():
 					errc <- ctx.Err()
 					return

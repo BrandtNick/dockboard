@@ -39,6 +39,10 @@ type Client interface {
 	// Stats streams resource usage for one container until ctx is cancelled
 	// or the container stops. The error channel receives one value at the end.
 	Stats(ctx context.Context, id string) (<-chan Stats, <-chan error)
+	// Logs streams the last tail lines, then follows new output until ctx
+	// is cancelled or the container stops. The error channel receives one
+	// value at the end.
+	Logs(ctx context.Context, id string, tail int) (<-chan LogLine, <-chan error)
 	Start(ctx context.Context, id string) error
 	Stop(ctx context.Context, id string) error
 	Restart(ctx context.Context, id string) error
