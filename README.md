@@ -1,0 +1,111 @@
+# dashy
+
+A themed terminal dashboard for Docker. Watch containers live, read their logs, and clean up images, volumes and networks without leaving the keyboard.
+
+![dashy demo](demo.gif)
+
+## Features
+
+- **Containers:** live list driven by Docker events, with CPU and memory sparklines and a stats panel for the selected container
+- **Actions:** start, stop, restart, delete (with confirmation) and open a shell in a container
+- **Logs:** streaming log viewer with follow, search with highlights, timestamps and line wrap
+- **Images, volumes and networks:** disk usage summaries, delete and prune, each behind a confirm dialog
+- **Themes:** dark, light, catppuccin and dracula, switchable while running and remembered between runs
+
+## Requirements
+
+- Docker with a reachable daemon (local socket or `DOCKER_HOST`)
+- The `docker` CLI on your `PATH`, only for opening shells
+- Go 1.27 or newer to build
+
+## Install
+
+```sh
+go install github.com/BrandtNick/docker-cli-dashy/cmd/dashy@latest
+```
+
+Or build from a checkout:
+
+```sh
+go build -o bin/dashy ./cmd/dashy
+./bin/dashy
+```
+
+## Usage
+
+```sh
+dashy                    # theme from the config file, else dark
+dashy --theme dracula    # override the theme for this run
+```
+
+dashy connects the same way the `docker` CLI does: through `DOCKER_HOST` and the other `DOCKER_*` variables, or the local socket. If the daemon is unreachable, the header says so and dashy keeps retrying.
+
+## Keys
+
+### Everywhere
+
+| Key | Action |
+|---|---|
+| `tab` / `shift+tab` | Next / previous tab |
+| `1`–`4` | Jump to a tab |
+| `T` | Next theme (saved to the config file) |
+| `?` | Full help |
+| `q`, `ctrl+c` | Quit |
+
+### Containers
+
+| Key | Action |
+|---|---|
+| `↑`/`k`, `↓`/`j`, `g`, `G`, `pgup`, `pgdn` | Move |
+| `s` / `x` / `r` | Start / stop / restart |
+| `d` | Delete (running containers are killed first, after confirmation) |
+| `e` | Shell into the container (bash if present, else sh) |
+| `l` | Open logs |
+| `p` | Show or hide the stats panel |
+| `/`, `esc` | Filter by name or image, clear the filter |
+
+### Logs
+
+| Key | Action |
+|---|---|
+| `↑`/`↓`, `pgup`/`pgdn`, `g`/`G` | Scroll; scrolling up pauses follow, `G` resumes it |
+| `f` | Toggle follow |
+| `/`, `n`/`N` | Search, next/previous match |
+| `t` / `w` | Toggle timestamps / line wrap |
+| `←`/`→` | Scroll sideways when wrap is off |
+| `esc` | Clear the search, then go back |
+
+### Images, Volumes, Networks
+
+| Key | Action |
+|---|---|
+| `d` | Delete the selected item |
+| `P` | Prune: dangling images, unused anonymous volumes, unused custom networks |
+| `/`, `esc` | Filter, clear the filter |
+
+## Configuration
+
+dashy reads `$XDG_CONFIG_HOME/dashy/config.yaml`, usually `~/.config/dashy/config.yaml`. The file is optional and is created when you switch themes with `T`.
+
+```yaml
+theme: catppuccin   # dark, light, catppuccin or dracula
+```
+
+Unknown keys are rejected with an error naming the file, so typos do not pass silently. The `--theme` flag overrides the file.
+
+## Development
+
+```sh
+make run       # go run ./cmd/dashy
+make test      # unit tests, no Docker needed
+make lint      # golangci-lint
+go test -tags integration ./internal/docker   # read-only checks against the local daemon
+```
+
+The UI is tested against an in-memory fake of the Docker client (`internal/docker/dockertest`), so tests never touch your containers.
+
+To re-record the demo, install [VHS](https://github.com/charmbracelet/vhs) and run `vhs demo.tape`.
+
+## Roadmap
+
+See [PLAN.md](PLAN.md) for the build plan and ideas for v2, including Compose stacks, bulk prune operations and image security scanning.
