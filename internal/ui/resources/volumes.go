@@ -47,6 +47,13 @@ func Volumes(th theme.Theme) Spec {
 			return c.PruneVolumes(ctx, false)
 		},
 		PruneBody: "Removes anonymous volumes that no container uses. Named volumes are kept.",
+		PruneAll: func(ctx context.Context, c docker.Client) (docker.Pruned, error) {
+			return c.PruneVolumes(ctx, true)
+		},
+		PruneAllBody: func(count int, size int64) string {
+			return fmt.Sprintf("Removes %d unused %s, named ones included, holding %s. "+
+				"Their data is deleted for good.", count, plural(count, "volume"), metrics.Bytes(uint64(size)))
+		},
 	}
 }
 
@@ -60,6 +67,9 @@ func volumeItem(v docker.Volume, st theme.Styles, now time.Time) Item {
 		size = components.Cell{Text: metrics.Bytes(uint64(v.Size)), Style: st.Text}
 	}
 	it := Item{
+		ID:     v.Name,
+		Size:   v.Size,
+		InUse:  v.RefCount > 0,
 		Key:    v.Name,
 		Label:  v.Name,
 		Search: v.Name + " " + v.Driver,

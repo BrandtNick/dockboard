@@ -39,7 +39,12 @@ func Images(th theme.Theme) Spec {
 			for i, im := range imgs {
 				items[i] = imageItem(im, st, th.Palette, now)
 			}
-			return items, usageSummary("image", usage), nil
+			summary := usageSummary("image", usage)
+			if bc, err := c.BuildCache(ctx); err == nil && bc.Count > 0 {
+				summary += fmt.Sprintf(" · build cache %s (%s reclaimable)",
+					metrics.Bytes(uint64(max(bc.Size, 0))), metrics.Bytes(uint64(max(bc.Reclaimable, 0))))
+			}
+			return items, summary, nil
 		},
 		Delete: func(ctx context.Context, c docker.Client, it Item) error {
 			return c.RemoveImage(ctx, it.Key, false)
@@ -48,6 +53,15 @@ func Images(th theme.Theme) Spec {
 			return c.PruneImages(ctx, false)
 		},
 		PruneBody: "Removes dangling images: untagged layers left behind by rebuilds and re-pulls. Tagged images are kept.",
+		PruneAll: func(ctx context.Context, c docker.Client) (docker.Pruned, error) {
+			return c.PruneImages(ctx, true)
+		},
+		PruneAllBody: func(count int, size int64) string {
+			return fmt.Sprintf("Removes %d %s no container uses, tagged ones included, up to %s. "+
+				"Layers shared with images still in use are kept. Pull or rebuild to get them back.",
+				count, plural(count, "image"), metrics.Bytes(uint64(size)))
+		},
+		SystemPrune: true,
 	}
 }
 
@@ -56,7 +70,7 @@ func imageItem(im docker.Image, st theme.Styles, p theme.Palette, now time.Time)
 	ref := im.Repo + ":" + im.Tag
 	// Tagged rows delete by reference, which untags just this row (and
 	// removes the image with its last tag). Dangling rows delete by ID.
-	it := Item{Key: ref, Label: ref, Search: ref + " " + id}
+	it := Item{Key: ref, Label: ref, Search: ref + " " + id, ID: im.ID, Size: im.Size, InUse: im.Containers > 0}
 	repo := components.Cell{Text: im.Repo, Style: st.Text}
 	if im.Dangling() {
 		it.Key, it.Label = im.ID, id

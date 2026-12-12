@@ -38,6 +38,11 @@ type Item struct {
 	Warning string
 	// Protected, if set, is why the item cannot be deleted.
 	Protected string
+	// ID, Size (-1 if unknown) and InUse let prune-all count what it would
+	// remove. Rows sharing an ID (an image with several tags) count once.
+	ID    string
+	Size  int64
+	InUse bool
 }
 
 // Spec describes one kind of resource.
@@ -51,6 +56,12 @@ type Spec struct {
 	Prune     func(ctx context.Context, c docker.Client) (docker.Pruned, error)
 	// PruneBody explains what a prune removes, for the confirm dialog.
 	PruneBody string
+	// PruneAll, if set, removes every unused item (key A). PruneAllBody
+	// describes it, given the counted unused items.
+	PruneAll     func(ctx context.Context, c docker.Client) (docker.Pruned, error)
+	PruneAllBody func(count int, size int64) string
+	// SystemPrune enables docker system prune on this page (key S).
+	SystemPrune bool
 }
 
 // Every async message carries the page title, because all pages receive
@@ -92,7 +103,12 @@ const (
 	pendingNone pending = iota
 	pendingDelete
 	pendingPrune
+	pendingPruneAll
+	pendingSystemPrune
 )
+
+const systemPruneBody = "Removes stopped containers, unused networks, dangling images and unused build cache, " +
+	"like docker system prune. The summary line shows the sizes. Volumes are kept."
 
 type Model struct {
 	specFor func(theme.Theme) Spec
@@ -302,6 +318,17 @@ func (m Model) updateKey(msg tea.KeyPressMsg) (page.Page, tea.Cmd) {
 	case key.Matches(msg, m.keys.Prune):
 		m.pending = pendingPrune
 		m.confirm.Open("Prune "+m.spec.Noun+"s", m.spec.PruneBody, "prune")
+	case key.Matches(msg, m.keys.PruneAll) && m.spec.PruneAll != nil:
+		count, size := m.unused()
+		if count == 0 {
+			m.setStatus(m.th.Styles.Muted, "No unused "+m.spec.Noun+"s")
+			break
+		}
+		m.pending = pendingPruneAll
+		m.confirm.Open("Prune all unused "+m.spec.Noun+"s", m.spec.PruneAllBody(count, size), "prune all")
+	case key.Matches(msg, m.keys.SystemPrune) && m.spec.SystemPrune:
+		m.pending = pendingSystemPrune
+		m.confirm.Open("System prune", systemPruneBody, "prune")
 	case key.Matches(msg, m.keys.Up):
 		m.table.MoveUp(1)
 	case key.Matches(msg, m.keys.Down):
@@ -350,6 +377,29 @@ func (m *Model) runPending() tea.Cmd {
 			}
 			return doneMsg{owner: title, text: "Removed " + it.Label}
 		}
+	case pendingPruneAll:
+		m.setStatus(m.th.Styles.Muted, "Pruning all unused "+spec.Noun+"s…")
+		return func() tea.Msg {
+			ctx, cancel := context.WithTimeout(context.Background(), callTimeout)
+			defer cancel()
+			p, err := spec.PruneAll(ctx, client)
+			if err != nil {
+				return doneMsg{owner: title, text: "Prune failed", err: err}
+			}
+			return doneMsg{owner: title, text: pruneText(spec.Noun, p)}
+		}
+	case pendingSystemPrune:
+		m.setStatus(m.th.Styles.Muted, "Running system prune…")
+		return func() tea.Msg {
+			// A system prune can take minutes on a big build cache.
+			ctx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
+			defer cancel()
+			p, err := docker.SystemPrune(ctx, client)
+			if err != nil {
+				return doneMsg{owner: title, text: "System prune stopped (" + systemPruneText(p) + ")", err: err}
+			}
+			return doneMsg{owner: title, text: "System prune: " + systemPruneText(p)}
+		}
 	case pendingPrune:
 		m.setStatus(m.th.Styles.Muted, "Pruning "+spec.Noun+"s…")
 		return func() tea.Msg {
@@ -378,6 +428,26 @@ func pruneText(noun string, p docker.Pruned) string {
 		text += ", freed " + metrics.Bytes(p.Reclaimed)
 	}
 	return text
+}
+
+// unused counts items no container uses, once per ID, and their total
+// known size.
+func (m Model) unused() (count int, size int64) {
+	seen := map[string]bool{}
+	for _, it := range m.all {
+		if it.InUse || seen[it.ID] {
+			continue
+		}
+		seen[it.ID] = true
+		count++
+		size += max(it.Size, 0)
+	}
+	return count, size
+}
+
+func systemPruneText(p docker.SystemPruned) string {
+	return fmt.Sprintf("freed %s from %d containers, %d networks, %d images, %d cache entries",
+		metrics.Bytes(p.Reclaimed()), p.Containers.Count, p.Networks.Count, p.Images.Count, p.BuildCache.Count)
 }
 
 func (m *Model) setStatus(style lipgloss.Style, text string) int {

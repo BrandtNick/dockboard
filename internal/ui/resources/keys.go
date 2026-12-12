@@ -16,6 +16,8 @@ type keyMap struct {
 	Bottom      key.Binding
 	Delete      key.Binding
 	Prune       key.Binding
+	PruneAll    key.Binding
+	SystemPrune key.Binding
 	Filter      key.Binding
 	ClearFilter key.Binding
 }
@@ -30,6 +32,8 @@ func defaultKeyMap() keyMap {
 		Bottom:      key.NewBinding(key.WithKeys("end", "G"), key.WithHelp("G", "bottom")),
 		Delete:      key.NewBinding(key.WithKeys("d"), key.WithHelp("d", "delete")),
 		Prune:       key.NewBinding(key.WithKeys("P"), key.WithHelp("P", "prune")),
+		PruneAll:    key.NewBinding(key.WithKeys("A"), key.WithHelp("A", "prune all unused")),
+		SystemPrune: key.NewBinding(key.WithKeys("S"), key.WithHelp("S", "system prune")),
 		Filter:      key.NewBinding(key.WithKeys("/"), key.WithHelp("/", "filter")),
 		ClearFilter: key.NewBinding(key.WithKeys("esc"), key.WithHelp("esc", "clear filter")),
 	}
@@ -41,8 +45,15 @@ func (m Model) ShortHelp() []key.Binding {
 
 func (m Model) FullHelp() [][]key.Binding {
 	k := m.keys
+	actions := []key.Binding{k.Delete, k.Prune}
+	if m.spec.PruneAll != nil {
+		actions = append(actions, k.PruneAll)
+	}
+	if m.spec.SystemPrune {
+		actions = append(actions, k.SystemPrune)
+	}
 	return [][]key.Binding{
 		{k.Up, k.Down, k.PageUp, k.PageDown, k.Top, k.Bottom},
-		{k.Delete, k.Prune, k.Filter, k.ClearFilter},
+		append(actions, k.Filter, k.ClearFilter),
 	}
 }
