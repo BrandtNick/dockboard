@@ -26,6 +26,7 @@ type loadedMsg struct {
 type Model struct {
 	client        docker.Client
 	styles        theme.Styles
+	palette       theme.Palette
 	keys          keyMap
 	table         components.Table
 	items         []docker.Container
@@ -47,15 +48,21 @@ type Model struct {
 	all       []docker.Container // everything from the daemon; items is the filtered view
 	filter    textinput.Model
 	filtering bool
+
+	// streams is shared between copies of the model; only Update changes it.
+	streams  map[string]*statStream
+	statsGen int
 }
 
 func New(client docker.Client, th theme.Theme) Model {
 	table := components.NewTable([]components.Column{
 		{Title: "NAME", Width: 12, Flex: 3},
-		{Title: "IMAGE", Width: 12, Flex: 3},
+		{Title: "IMAGE", Width: 12, Flex: 3, DropOrder: 1},
 		{Title: "STATE", Width: 12},
-		{Title: "STATUS", Width: 22, Flex: 1},
-		{Title: "PORTS", Width: 8, Flex: 2},
+		{Title: "CPU", Width: sparkWidth + 6},
+		{Title: "MEM", Width: sparkWidth + 6},
+		{Title: "STATUS", Width: 14, Flex: 1, DropOrder: 3},
+		{Title: "PORTS", Width: 8, Flex: 2, DropOrder: 2},
 	}, components.TableStyles{
 		Header:     th.Styles.TableHeader,
 		Marker:     lipgloss.NewStyle().Foreground(th.Palette.Primary),
@@ -64,10 +71,12 @@ func New(client docker.Client, th theme.Theme) Model {
 	return Model{
 		client:  client,
 		styles:  th.Styles,
+		palette: th.Palette,
 		keys:    defaultKeyMap(),
 		table:   table,
 		confirm: components.NewConfirm(th),
 		filter:  newFilterInput(th),
+		streams: map[string]*statStream{},
 	}
 }
 
@@ -90,6 +99,9 @@ func (m Model) load() tea.Cmd {
 
 func (m Model) Update(msg tea.Msg) (page.Page, tea.Cmd) {
 	if next, cmd, ok := m.updateLive(msg); ok {
+		return next, cmd
+	}
+	if next, cmd, ok := m.updateStats(msg); ok {
 		return next, cmd
 	}
 	switch msg := msg.(type) {
@@ -120,7 +132,7 @@ func (m Model) Update(msg tea.Msg) (page.Page, tea.Cmd) {
 			return m, m.handleConfirm(msg)
 		}
 		if m.filtering {
-			return m, m.updateFilter(msg)
+			return m, tea.Batch(m.updateFilter(msg), m.syncStats())
 		}
 		switch {
 		case key.Matches(msg, m.keys.Filter):
@@ -151,7 +163,8 @@ func (m Model) Update(msg tea.Msg) (page.Page, tea.Cmd) {
 			m.table.GotoBottom()
 		}
 	}
-	return m, nil
+	// The list, filter or scroll position may have changed.
+	return m, m.syncStats()
 }
 
 // setItems replaces the list from the daemon and reapplies the filter.
@@ -168,16 +181,23 @@ func (m *Model) showItems(items []docker.Container) {
 		selectedID = c.ID
 	}
 	m.items = items
-	rows := make([][]components.Cell, len(items))
 	cursor := m.table.Cursor()
 	for i, c := range items {
-		rows[i] = m.row(c)
 		if c.ID == selectedID {
 			cursor = i
 		}
 	}
-	m.table.SetRows(rows)
+	m.refreshRows()
 	m.table.SetCursor(cursor)
+}
+
+// refreshRows redraws every row from m.items, for example after new stats.
+func (m *Model) refreshRows() {
+	rows := make([][]components.Cell, len(m.items))
+	for i, c := range m.items {
+		rows[i] = m.row(c)
+	}
+	m.table.SetRows(rows)
 }
 
 func (m Model) row(c docker.Container) []components.Cell {
@@ -185,6 +205,8 @@ func (m Model) row(c docker.Container) []components.Cell {
 		{Text: c.Name, Style: m.styles.Text},
 		{Text: c.Image, Style: m.styles.Muted},
 		{Text: "● " + c.State, Style: m.styles.State(c.State)},
+		m.cpuCell(c.ID),
+		m.memCell(c.ID),
 		{Text: c.Status, Style: m.styles.Muted},
 		{Text: c.Ports, Style: m.styles.Text},
 	}
