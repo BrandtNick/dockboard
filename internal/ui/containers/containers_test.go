@@ -66,13 +66,14 @@ func TestLoadsAndRendersContainers(t *testing.T) {
 func TestNavigation(t *testing.T) {
 	m := newModel(t, dockertest.New(api, db, cache))
 	m = run(t, m, m.load())
+	// Sorted by name: api, cache, db.
 	m = press(m, "jj")
-	if c, _ := m.Selected(); c.ID != cache.ID {
-		t.Fatalf("after jj selected %q, want cache", c.Name)
+	if c, _ := m.Selected(); c.ID != db.ID {
+		t.Fatalf("after jj selected %q, want db", c.Name)
 	}
 	m = press(m, "k")
-	if c, _ := m.Selected(); c.ID != db.ID {
-		t.Fatalf("after k selected %q, want db", c.Name)
+	if c, _ := m.Selected(); c.ID != cache.ID {
+		t.Fatalf("after k selected %q, want cache", c.Name)
 	}
 	m = press(m, "g")
 	if c, _ := m.Selected(); c.ID != api.ID {
@@ -84,12 +85,14 @@ func TestReloadKeepsSelectionByID(t *testing.T) {
 	fake := dockertest.New(api, db, cache)
 	m := newModel(t, fake)
 	m = run(t, m, m.load())
-	m = press(m, "j") // db
+	m = press(m, "jj") // db, third by name
 
-	fake.Items = []docker.Container{cache, api, db}
+	// A new container sorts in front of db and moves it down a row.
+	aaa := docker.Container{ID: "z9", Name: "aaa", State: "running"}
+	fake.Items = []docker.Container{api, db, cache, aaa}
 	m = run(t, m, m.load())
 	if c, _ := m.Selected(); c.ID != db.ID {
-		t.Fatalf("selected %q after reorder, want db", c.Name)
+		t.Fatalf("selected %q after the list changed, want db", c.Name)
 	}
 }
 

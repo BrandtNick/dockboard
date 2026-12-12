@@ -19,6 +19,8 @@ type keyMap struct {
 	Panel       key.Binding
 	Logs        key.Binding
 
+	Sort      key.Binding
+	SortFlip  key.Binding
 	Group     key.Binding
 	Fold      key.Binding
 	ComposeUp key.Binding
@@ -46,6 +48,8 @@ func defaultKeyMap() keyMap {
 		Panel:       key.NewBinding(key.WithKeys("p"), key.WithHelp("p", "stats panel")),
 		Logs:        key.NewBinding(key.WithKeys("l"), key.WithHelp("l", "logs")),
 
+		Sort:      key.NewBinding(key.WithKeys("o"), key.WithHelp("o", "sort by next column")),
+		SortFlip:  key.NewBinding(key.WithKeys("O"), key.WithHelp("O", "reverse sort")),
 		Group:     key.NewBinding(key.WithKeys("c"), key.WithHelp("c", "group by compose")),
 		Fold:      key.NewBinding(key.WithKeys("enter", "space"), key.WithHelp("enter", "fold project")),
 		ComposeUp: key.NewBinding(key.WithKeys("u"), key.WithHelp("u", "compose up")),
@@ -72,7 +76,7 @@ func (m Model) FullHelp() [][]key.Binding {
 		{k.Up, k.Down, k.PageUp, k.PageDown, k.Top, k.Bottom},
 		{k.Start, k.Stop, k.Restart, k.Delete, k.Shell, k.Logs},
 		{k.StopAll, k.RestartAll, k.RemoveStopped},
-		{k.Group, k.Fold, k.ComposeUp},
+		{k.Sort, k.SortFlip, k.Group, k.Fold, k.ComposeUp},
 		{k.Filter, k.ClearFilter, k.Panel},
 	}
 }

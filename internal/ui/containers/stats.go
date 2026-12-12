@@ -151,7 +151,11 @@ func (m Model) updateStats(msg tea.Msg) (Model, tea.Cmd, bool) {
 		st.last = msg.stats
 		st.cpu.Push(msg.stats.CPUPercent)
 		st.mem.Push(float64(msg.stats.MemUsage))
-		m.refreshRows()
+		if m.sortsByStats() {
+			m.relayout()
+		} else {
+			m.refreshRows()
+		}
 		return m, waitForStats(msg.id, msg.gen, st.ch, st.errc), true
 	case statsEndedMsg:
 		// The container stopped or the daemon dropped the stream. The next

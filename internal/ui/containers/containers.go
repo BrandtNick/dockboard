@@ -65,6 +65,9 @@ type Model struct {
 	grouped   bool
 	collapsed map[string]bool
 
+	sortIdx  int  // index into containerSorts
+	sortFlip bool // reverse that sort's usual direction
+
 	logsView logs.Model
 	logsOpen bool
 }
@@ -79,7 +82,7 @@ func New(client docker.Client, th theme.Theme) Model {
 		{Title: "STATUS", Width: 14, Flex: 1, DropOrder: 3},
 		{Title: "PORTS", Width: 8, Flex: 2, DropOrder: 2},
 	}, components.TableStylesFor(th))
-	return Model{
+	m := Model{
 		client:    client,
 		theme:     th,
 		styles:    th.Styles,
@@ -93,6 +96,8 @@ func New(client docker.Client, th theme.Theme) Model {
 		grouped:   true,
 		collapsed: map[string]bool{},
 	}
+	m.table.SetSort(containerSorts[0].col, containerSorts[0].desc)
+	return m
 }
 
 func (m Model) Title() string { return "Containers" }
@@ -174,6 +179,10 @@ func (m Model) updateList(msg tea.Msg) (Model, tea.Cmd) {
 			return m, m.startFilter()
 		case key.Matches(msg, m.keys.Group):
 			m.toggleGrouping()
+		case key.Matches(msg, m.keys.Sort):
+			m.nextSort()
+		case key.Matches(msg, m.keys.SortFlip):
+			m.flipSort()
 		case key.Matches(msg, m.keys.Fold):
 			m.toggleCollapse()
 		case key.Matches(msg, m.keys.ComposeUp):
@@ -254,7 +263,7 @@ func (m *Model) relayout() {
 	if r, ok := m.selectedRow(); ok {
 		selected = r.key()
 	}
-	m.rows = buildRows(m.items, m.grouped, m.collapsed)
+	m.rows = buildRows(m.sorted(m.items), m.grouped, m.collapsed)
 	cursor := m.table.Cursor()
 	for i, r := range m.rows {
 		if r.key() == selected {
