@@ -1,4 +1,4 @@
-// Package config reads and writes dashy's settings file.
+// Package config reads and writes dockboard's settings file.
 package config
 
 import (
@@ -18,14 +18,34 @@ type Config struct {
 	Theme string `yaml:"theme,omitempty"`
 }
 
-// Path is $XDG_CONFIG_HOME/dashy/config.yaml, usually
-// ~/.config/dashy/config.yaml.
-func Path() (string, error) {
+// Path is where settings are saved: $XDG_CONFIG_HOME/dockboard/config.yaml,
+// usually ~/.config/dockboard/config.yaml.
+func Path() (string, error) { return pathFor("dockboard") }
+
+// ReadPath is the file to load settings from. It is Path, except that while
+// Path does not exist yet it is the file written under the app's earlier
+// name, dashy, if there is one. The next save then lands at Path.
+func ReadPath() (string, error) {
+	path, err := Path()
+	if err != nil {
+		return "", err
+	}
+	if _, err := os.Stat(path); errors.Is(err, fs.ErrNotExist) {
+		if legacy, lerr := pathFor("dashy"); lerr == nil {
+			if _, err := os.Stat(legacy); err == nil {
+				return legacy, nil
+			}
+		}
+	}
+	return path, nil
+}
+
+func pathFor(app string) (string, error) {
 	dir, err := os.UserConfigDir()
 	if err != nil {
 		return "", fmt.Errorf("find config directory: %w", err)
 	}
-	return filepath.Join(dir, "dashy", "config.yaml"), nil
+	return filepath.Join(dir, app, "config.yaml"), nil
 }
 
 // Load reads the file at path. A missing file is not an error: it gives the

@@ -25,7 +25,7 @@ func TestEmptyFileIsEmpty(t *testing.T) {
 }
 
 func TestSaveThenLoad(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "nested", "dashy", "config.yaml")
+	path := filepath.Join(t.TempDir(), "nested", "dockboard", "config.yaml")
 	if err := Save(path, Config{Theme: "dracula"}); err != nil {
 		t.Fatal(err)
 	}
@@ -53,7 +53,30 @@ func TestUnknownKeyRejected(t *testing.T) {
 func TestPathUsesXDG(t *testing.T) {
 	t.Setenv("XDG_CONFIG_HOME", "/tmp/xdg")
 	p, err := Path()
-	if err != nil || p != "/tmp/xdg/dashy/config.yaml" {
+	if err != nil || p != "/tmp/xdg/dockboard/config.yaml" {
 		t.Fatalf("Path = %q, %v", p, err)
+	}
+}
+
+func TestReadPathFallsBackToDashy(t *testing.T) {
+	dir := t.TempDir()
+	t.Setenv("XDG_CONFIG_HOME", dir)
+	current := filepath.Join(dir, "dockboard", "config.yaml")
+	legacy := filepath.Join(dir, "dashy", "config.yaml")
+
+	if p, _ := ReadPath(); p != current {
+		t.Fatalf("with no files ReadPath = %q, want %q", p, current)
+	}
+	if err := Save(legacy, Config{Theme: "dark"}); err != nil {
+		t.Fatal(err)
+	}
+	if p, _ := ReadPath(); p != legacy {
+		t.Fatalf("with only the old file ReadPath = %q, want %q", p, legacy)
+	}
+	if err := Save(current, Config{Theme: "nord"}); err != nil {
+		t.Fatal(err)
+	}
+	if p, _ := ReadPath(); p != current {
+		t.Fatalf("once the new file exists ReadPath = %q, want %q", p, current)
 	}
 }

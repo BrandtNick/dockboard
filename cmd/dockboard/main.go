@@ -22,14 +22,18 @@ func main() {
 	if err != nil {
 		fail(2, err)
 	}
-	cfg, err := config.Load(cfgPath)
+	readPath, err := config.ReadPath()
+	if err != nil {
+		fail(2, err)
+	}
+	cfg, err := config.Load(readPath)
 	if err != nil {
 		fail(2, fmt.Errorf("config: %w", err))
 	}
 	th, err := theme.Get(pickTheme(*themeFlag, cfg))
 	if err != nil {
 		if *themeFlag == "" {
-			err = fmt.Errorf("%s: %w", cfgPath, err)
+			err = fmt.Errorf("%s: %w", readPath, err)
 		}
 		fail(2, err)
 	}
