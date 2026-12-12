@@ -36,6 +36,9 @@ type Client interface {
 	// ContainerEvents streams container events until ctx is cancelled. The
 	// error channel receives one value when the stream ends.
 	ContainerEvents(ctx context.Context) (<-chan Event, <-chan error)
+	// Stats streams resource usage for one container until ctx is cancelled
+	// or the container stops. The error channel receives one value at the end.
+	Stats(ctx context.Context, id string) (<-chan Stats, <-chan error)
 	Start(ctx context.Context, id string) error
 	Stop(ctx context.Context, id string) error
 	Restart(ctx context.Context, id string) error

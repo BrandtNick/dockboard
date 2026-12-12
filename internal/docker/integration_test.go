@@ -32,4 +32,20 @@ func TestLiveDaemon(t *testing.T) {
 	for _, ct := range list {
 		t.Logf("%-30s %-10s %-25s %s", ct.Name, ct.State, ct.Status, ct.Ports)
 	}
+
+	for _, ct := range list {
+		if ct.State != "running" {
+			continue
+		}
+		stats, errc := c.Stats(ctx, ct.ID)
+		for range 2 {
+			select {
+			case s := <-stats:
+				t.Logf("%s cpu=%.2f%% mem=%d/%d", ct.Name, s.CPUPercent, s.MemUsage, s.MemLimit)
+			case err := <-errc:
+				t.Fatalf("Stats(%s): %v", ct.Name, err)
+			}
+		}
+		break
+	}
 }
