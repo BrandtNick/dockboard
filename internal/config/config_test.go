@@ -1,0 +1,59 @@
+package config
+
+import (
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+)
+
+func TestMissingFileIsEmpty(t *testing.T) {
+	c, err := Load(filepath.Join(t.TempDir(), "nope.yaml"))
+	if err != nil || c.Theme != "" {
+		t.Fatalf("got %+v, %v; want empty config and no error", c, err)
+	}
+}
+
+func TestEmptyFileIsEmpty(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "config.yaml")
+	if err := os.WriteFile(path, nil, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if c, err := Load(path); err != nil || c.Theme != "" {
+		t.Fatalf("got %+v, %v", c, err)
+	}
+}
+
+func TestSaveThenLoad(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "nested", "dashy", "config.yaml")
+	if err := Save(path, Config{Theme: "dracula"}); err != nil {
+		t.Fatal(err)
+	}
+	c, err := Load(path)
+	if err != nil || c.Theme != "dracula" {
+		t.Fatalf("got %+v, %v; want dracula", c, err)
+	}
+	entries, _ := os.ReadDir(filepath.Dir(path))
+	if len(entries) != 1 {
+		t.Fatalf("temp files left behind: %v", entries)
+	}
+}
+
+func TestUnknownKeyRejected(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "config.yaml")
+	if err := os.WriteFile(path, []byte("them: dark\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	_, err := Load(path)
+	if err == nil || !strings.Contains(err.Error(), path) || !strings.Contains(err.Error(), "them") {
+		t.Fatalf("err = %v, want one naming the file and the bad key", err)
+	}
+}
+
+func TestPathUsesXDG(t *testing.T) {
+	t.Setenv("XDG_CONFIG_HOME", "/tmp/xdg")
+	p, err := Path()
+	if err != nil || p != "/tmp/xdg/dashy/config.yaml" {
+		t.Fatalf("Path = %q, %v", p, err)
+	}
+}
