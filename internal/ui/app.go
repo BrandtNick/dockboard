@@ -14,6 +14,7 @@ import (
 	"github.com/BrandtNick/docker-cli-dashy/internal/theme"
 	"github.com/BrandtNick/docker-cli-dashy/internal/ui/containers"
 	"github.com/BrandtNick/docker-cli-dashy/internal/ui/page"
+	"github.com/BrandtNick/docker-cli-dashy/internal/ui/resources"
 )
 
 const versionRetry = 5 * time.Second
@@ -40,8 +41,11 @@ type App struct {
 func NewApp(th theme.Theme, client docker.Client) App {
 	h := help.New()
 	h.Styles = th.Styles.Help
-	pages := []page.Page{containers.New(client, th)}
-	for _, title := range []string{"Images", "Volumes", "Networks"} {
+	pages := []page.Page{
+		containers.New(client, th),
+		resources.New(resources.Images(th), client, th),
+	}
+	for _, title := range []string{"Volumes", "Networks"} {
 		pages = append(pages, placeholderPage{title: title, styles: th.Styles})
 	}
 	return App{client: client, theme: th, keys: defaultKeyMap(), help: h, pages: pages}
