@@ -1,6 +1,7 @@
 package ui
 
 import (
+	"charm.land/bubbles/v2/key"
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
 
@@ -24,6 +25,10 @@ func (p placeholderPage) SetSize(width, height int) page.Page {
 	p.width, p.height = width, height
 	return p
 }
+
+func (p placeholderPage) ShortHelp() []key.Binding { return nil }
+
+func (p placeholderPage) FullHelp() [][]key.Binding { return nil }
 
 func (p placeholderPage) View() string {
 	return lipgloss.Place(p.width, p.height, lipgloss.Center, lipgloss.Center,
