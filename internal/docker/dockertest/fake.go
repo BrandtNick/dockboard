@@ -16,8 +16,9 @@ type Fake struct {
 	Version string
 	// Calls records actions as "start <id>", "stop <id>", "restart <id>",
 	// "remove <id>" or "remove --force <id>".
-	Calls  []string
-	Events chan docker.Event
+	Calls []string
+	// EventFeeds feeds events by type; "container" exists from the start.
+	EventFeeds map[string]chan docker.Event
 	// StatsFeeds holds one channel per container ID; tests send samples on
 	// it and close it to end the stream. Missing IDs get a stream that ends
 	// immediately.
@@ -34,7 +35,7 @@ func New(items ...docker.Container) *Fake {
 	return &Fake{
 		Items:      items,
 		Version:    "29.0.0-test",
-		Events:     make(chan docker.Event, 16),
+		EventFeeds: map[string]chan docker.Event{"container": make(chan docker.Event, 16)},
 		StatsFeeds: map[string]chan docker.Stats{},
 		LogFeeds:   map[string]chan docker.LogLine{},
 	}
@@ -55,13 +56,21 @@ func (f *Fake) Containers(context.Context) ([]docker.Container, error) {
 	return append([]docker.Container(nil), f.Items...), nil
 }
 
-func (f *Fake) ContainerEvents(ctx context.Context) (<-chan docker.Event, <-chan error) {
-	errc := make(chan error, 1)
-	go func() {
-		<-ctx.Done()
-		errc <- ctx.Err()
-	}()
-	return f.Events, errc
+// Events serves the feed for the first type that has one. A subscription
+// with no feed stays open until ctx ends.
+func (f *Fake) Events(ctx context.Context, types ...string) (<-chan docker.Event, <-chan error) {
+	f.mu.Lock()
+	var feed chan docker.Event
+	for _, t := range types {
+		if ch, ok := f.EventFeeds[t]; ok && feed == nil {
+			feed = ch
+		}
+	}
+	f.mu.Unlock()
+	if feed == nil {
+		feed = make(chan docker.Event)
+	}
+	return relay(ctx, feed, true)
 }
 
 func (f *Fake) Stats(ctx context.Context, id string) (<-chan docker.Stats, <-chan error) {

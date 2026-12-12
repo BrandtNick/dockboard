@@ -11,7 +11,6 @@ import (
 	"time"
 
 	"github.com/moby/moby/api/types/container"
-	"github.com/moby/moby/api/types/events"
 	"github.com/moby/moby/client"
 )
 
@@ -26,6 +25,7 @@ type Container struct {
 }
 
 type Event struct {
+	Type   string // "container", "image", "volume" or "network"
 	Action string
 	ID     string
 }
@@ -33,9 +33,9 @@ type Event struct {
 type Client interface {
 	ServerVersion(ctx context.Context) (string, error)
 	Containers(ctx context.Context) ([]Container, error)
-	// ContainerEvents streams container events until ctx is cancelled. The
-	// error channel receives one value when the stream ends.
-	ContainerEvents(ctx context.Context) (<-chan Event, <-chan error)
+	// Events streams daemon events of the given types until ctx is
+	// cancelled. The error channel receives one value when the stream ends.
+	Events(ctx context.Context, types ...string) (<-chan Event, <-chan error)
 	// Stats streams resource usage for one container until ctx is cancelled
 	// or the container stops. The error channel receives one value at the end.
 	Stats(ctx context.Context, id string) (<-chan Stats, <-chan error)
@@ -85,9 +85,9 @@ func (s sdkClient) Containers(ctx context.Context) ([]Container, error) {
 	return out, nil
 }
 
-func (s sdkClient) ContainerEvents(ctx context.Context) (<-chan Event, <-chan error) {
+func (s sdkClient) Events(ctx context.Context, types ...string) (<-chan Event, <-chan error) {
 	res := s.c.Events(ctx, client.EventsListOptions{
-		Filters: make(client.Filters).Add("type", string(events.ContainerEventType)),
+		Filters: make(client.Filters).Add("type", types...),
 	})
 	out := make(chan Event)
 	errc := make(chan error, 1)
@@ -101,7 +101,7 @@ func (s sdkClient) ContainerEvents(ctx context.Context) (<-chan Event, <-chan er
 					return
 				}
 				select {
-				case out <- Event{Action: string(m.Action), ID: m.Actor.ID}:
+				case out <- Event{Type: string(m.Type), Action: string(m.Action), ID: m.Actor.ID}:
 				case <-ctx.Done():
 					errc <- ctx.Err()
 					return

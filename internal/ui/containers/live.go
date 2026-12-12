@@ -33,7 +33,7 @@ type (
 // of the program, so it is not tied to a cancellable context.
 func (m Model) startStream() tea.Cmd {
 	return func() tea.Msg {
-		events, errc := m.client.ContainerEvents(context.Background())
+		events, errc := m.client.Events(context.Background(), "container")
 		return streamStartedMsg{events: events, errc: errc}
 	}
 }
