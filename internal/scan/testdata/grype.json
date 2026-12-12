@@ -1,0 +1,13 @@
+{
+  "matches": [
+    {
+      "vulnerability": {"id": "CVE-2024-0004", "severity": "Negligible", "description": "minor issue", "fix": {"versions": [], "state": "not-fixed"}},
+      "artifact": {"name": "zlib", "version": "1.3-r2"}
+    },
+    {
+      "vulnerability": {"id": "GHSA-xxxx-0005", "severity": "Critical", "description": "remote code execution", "fix": {"versions": ["2.0.1", "1.9.9"], "state": "fixed"}},
+      "artifact": {"name": "lodash", "version": "1.9.0"}
+    }
+  ],
+  "source": {"type": "image"}
+}
