@@ -76,7 +76,7 @@ func (a App) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return a, a.fetchVersion()
 	case tea.WindowSizeMsg:
 		a.width, a.height = msg.Width, msg.Height
-		a.help.SetWidth(msg.Width)
+		a.help.SetWidth(max(msg.Width-2, 0)) // footer has 1 cell of padding per side
 		return a.resizePages(), nil
 	case tea.KeyPressMsg:
 		if a.pages[a.active].CapturingInput() && !key.Matches(msg, a.keys.ForceQuit) {
