@@ -1,8 +1,10 @@
 package main
 
 import (
+	"flag"
 	"fmt"
 	"os"
+	"strings"
 
 	tea "charm.land/bubbletea/v2"
 
@@ -11,10 +13,13 @@ import (
 )
 
 func main() {
-	th, err := theme.Get(theme.Default)
+	themeName := flag.String("theme", theme.Default, "color theme: "+strings.Join(theme.Names(), ", "))
+	flag.Parse()
+
+	th, err := theme.Get(*themeName)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "dashy: %v\n", err)
-		os.Exit(1)
+		os.Exit(2)
 	}
 	if _, err := tea.NewProgram(ui.NewApp(th)).Run(); err != nil {
 		fmt.Fprintf(os.Stderr, "dashy: %v\n", err)
