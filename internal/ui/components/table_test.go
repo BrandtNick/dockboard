@@ -49,6 +49,65 @@ func TestColumnWidthsTooNarrow(t *testing.T) {
 	}
 }
 
+func TestColumnsDropInOrderWhenNarrow(t *testing.T) {
+	cols := []Column{
+		{Title: "NAME", Width: 10},
+		{Title: "STATUS", Width: 10, DropOrder: 2},
+		{Title: "PORTS", Width: 10, DropOrder: 1},
+	}
+	for _, tc := range []struct {
+		total int
+		want  []int
+	}{
+		{34, []int{10, 10, 10}},
+		{33, []int{10, 0, 10}}, // STATUS goes first
+		{22, []int{10, 0, 10}},
+		{21, []int{10, 0, 0}}, // then PORTS
+		{5, []int{10, 0, 0}},  // NAME never drops
+	} {
+		got := columnWidths(cols, tc.total)
+		for i := range got {
+			if got[i] != tc.want[i] {
+				t.Errorf("total %d: widths %v, want %v", tc.total, got, tc.want)
+				break
+			}
+		}
+	}
+}
+
+func TestDroppedColumnIsNotRendered(t *testing.T) {
+	tb := NewTable([]Column{
+		{Title: "NAME", Width: 6},
+		{Title: "STATUS", Width: 10, DropOrder: 1},
+	}, TableStyles{})
+	tb.SetRows([][]Cell{{{Text: "api"}, {Text: "Up 3 hours"}}})
+	tb.SetSize(12, 2)
+	out := ansi.Strip(tb.View())
+	if strings.Contains(out, "STATUS") || strings.Contains(out, "Up 3") {
+		t.Fatalf("dropped column still rendered:\n%s", out)
+	}
+	for i, line := range strings.Split(out, "\n") {
+		if w := lipgloss.Width(line); w != 12 {
+			t.Errorf("line %d width %d, want 12", i, w)
+		}
+	}
+}
+
+func TestVisibleRange(t *testing.T) {
+	tb := testTable(20, 40, 6) // 5 visible rows
+	if s, e := tb.VisibleRange(); s != 0 || e != 5 {
+		t.Fatalf("range %d-%d, want 0-5", s, e)
+	}
+	tb.MoveDown(9)
+	if s, e := tb.VisibleRange(); s != 5 || e != 10 {
+		t.Fatalf("range %d-%d, want 5-10", s, e)
+	}
+	short := testTable(2, 40, 6)
+	if s, e := short.VisibleRange(); s != 0 || e != 2 {
+		t.Fatalf("short range %d-%d, want 0-2", s, e)
+	}
+}
+
 func TestViewExactSize(t *testing.T) {
 	for _, tc := range []struct{ rows, w, h int }{{0, 40, 5}, {3, 40, 10}, {50, 60, 8}, {3, 10, 4}} {
 		tb := testTable(tc.rows, tc.w, tc.h)
