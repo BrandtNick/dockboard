@@ -9,6 +9,7 @@ A themed terminal dashboard for Docker. Watch containers live, read their logs, 
 ## Features
 
 - **Containers:** live list driven by Docker events, with CPU and memory sparklines and a stats panel for the selected container
+- **Compose:** containers grouped by project with stack-wide start, stop, restart, up and down
 - **Actions:** start, stop, restart, delete (with confirmation) and open a shell in a container
 - **Logs:** streaming log viewer with follow, search with highlights, timestamps and line wrap
 - **Images, volumes and networks:** disk usage summaries including build cache, delete, prune, prune-all and system prune, each behind a confirm dialog
@@ -63,6 +64,10 @@ dashy connects the same way the `docker` CLI does: through `DOCKER_HOST` and the
 | `s` / `x` / `r` | Start / stop / restart |
 | `d` | Delete (running containers are killed first, after confirmation) |
 | `X` / `R` / `D` | Stop all running / restart all running / remove all stopped, among the containers shown (so a filter narrows them) |
+| `c` | Group by Compose project, or show a flat list |
+| `enter` | Fold or unfold the project under the cursor |
+| `s` / `x` / `r` on a project | Start / stop / restart the whole stack |
+| `u` / `d` on a project | `docker compose up -d` / `docker compose down` (asks first) |
 | `e` | Shell into the container (bash if present, else sh) |
 | `l` | Open logs |
 | `p` | Show or hide the stats panel |

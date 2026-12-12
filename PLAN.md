@@ -96,7 +96,7 @@ Total: about 3 focused days.
 
 ## Later (v2 ideas)
 
-1. Compose-aware grouping with stack up/down
+1. ✅ Done: Compose-aware grouping with stack up/down
 2. Remote hosts via `DOCKER_HOST=ssh://...` with a context switcher
 3. Mouse support and clickable tabs
 4. ✅ Done: bulk "all" operations, each behind a confirm dialog that lists what will go and how much space it frees:
