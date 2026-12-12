@@ -44,7 +44,7 @@ func Volumes(th theme.Theme) Spec {
 			return c.RemoveVolume(ctx, it.Key, false)
 		},
 		Prune: func(ctx context.Context, c docker.Client) (docker.Pruned, error) {
-			return c.PruneVolumes(ctx)
+			return c.PruneVolumes(ctx, false)
 		},
 		PruneBody: "Removes anonymous volumes that no container uses. Named volumes are kept.",
 	}

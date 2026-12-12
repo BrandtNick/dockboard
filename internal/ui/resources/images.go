@@ -45,7 +45,7 @@ func Images(th theme.Theme) Spec {
 			return c.RemoveImage(ctx, it.Key, false)
 		},
 		Prune: func(ctx context.Context, c docker.Client) (docker.Pruned, error) {
-			return c.PruneImages(ctx)
+			return c.PruneImages(ctx, false)
 		},
 		PruneBody: "Removes dangling images: untagged layers left behind by rebuilds and re-pulls. Tagged images are kept.",
 	}

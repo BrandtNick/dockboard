@@ -44,7 +44,7 @@ var testSpec = Spec{
 	Delete: func(ctx context.Context, c docker.Client, it Item) error {
 		return c.RemoveImage(ctx, it.Key, false)
 	},
-	Prune:     func(ctx context.Context, c docker.Client) (docker.Pruned, error) { return c.PruneImages(ctx) },
+	Prune:     func(ctx context.Context, c docker.Client) (docker.Pruned, error) { return c.PruneImages(ctx, false) },
 	PruneBody: "Removes unused things.",
 }
 

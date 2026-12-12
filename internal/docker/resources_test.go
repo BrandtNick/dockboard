@@ -1,7 +1,10 @@
 package docker
 
 import (
+	"context"
+	"errors"
 	"net/netip"
+	"strings"
 	"testing"
 
 	"github.com/moby/moby/api/types/container"
@@ -74,3 +77,51 @@ func TestNetworksCountAttachedContainers(t *testing.T) {
 		t.Fatal("bridge should be builtin")
 	}
 }
+
+func TestSystemPruneOrderAndStopOnError(t *testing.T) {
+	f := &orderClient{}
+	p, err := SystemPrune(context.Background(), f)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []string{"containers", "networks", "images", "build-cache"}
+	if strings.Join(f.calls, ",") != strings.Join(want, ",") {
+		t.Fatalf("order %v, want %v", f.calls, want)
+	}
+	if p.Reclaimed() != 300 {
+		t.Fatalf("Reclaimed = %d, want 300 (containers + images + cache)", p.Reclaimed())
+	}
+
+	f = &orderClient{failOn: "images"}
+	if _, err := SystemPrune(context.Background(), f); err == nil || !strings.HasPrefix(err.Error(), "images:") {
+		t.Fatalf("err = %v, want one naming the images step", err)
+	}
+	if len(f.calls) != 3 {
+		t.Fatalf("should stop after the failing step, ran %v", f.calls)
+	}
+}
+
+// orderClient records which prunes ran. Only the prune methods are used.
+type orderClient struct {
+	Client
+	calls  []string
+	failOn string
+}
+
+func (o *orderClient) step(name string) (Pruned, error) {
+	o.calls = append(o.calls, name)
+	if name == o.failOn {
+		return Pruned{}, errors.New("boom")
+	}
+	return Pruned{Count: 1, Reclaimed: 100}, nil
+}
+
+func (o *orderClient) PruneContainers(context.Context) (Pruned, error) { return o.step("containers") }
+func (o *orderClient) PruneNetworks(context.Context) (Pruned, error)   { return o.step("networks") }
+func (o *orderClient) PruneImages(_ context.Context, all bool) (Pruned, error) {
+	if all {
+		return o.step("images --all")
+	}
+	return o.step("images")
+}
+func (o *orderClient) PruneBuildCache(context.Context) (Pruned, error) { return o.step("build-cache") }

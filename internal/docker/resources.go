@@ -2,6 +2,7 @@ package docker
 
 import (
 	"context"
+	"fmt"
 	"slices"
 	"strings"
 	"time"
@@ -197,19 +198,24 @@ func (s sdkClient) RemoveNetwork(ctx context.Context, id string) error {
 	return err
 }
 
-// PruneImages removes dangling images, like `docker image prune`.
-func (s sdkClient) PruneImages(ctx context.Context) (Pruned, error) {
-	res, err := s.c.ImagePrune(ctx, client.ImagePruneOptions{})
+// PruneImages removes dangling images, like `docker image prune`, or with
+// all every image no container uses, like `docker image prune -a`.
+func (s sdkClient) PruneImages(ctx context.Context, all bool) (Pruned, error) {
+	opts := client.ImagePruneOptions{}
+	if all {
+		opts.Filters = make(client.Filters).Add("dangling", "false")
+	}
+	res, err := s.c.ImagePrune(ctx, opts)
 	if err != nil {
 		return Pruned{}, err
 	}
 	return Pruned{Count: len(res.Report.ImagesDeleted), Reclaimed: res.Report.SpaceReclaimed}, nil
 }
 
-// PruneVolumes removes unused anonymous volumes, like `docker volume prune`.
-// Named volumes are kept.
-func (s sdkClient) PruneVolumes(ctx context.Context) (Pruned, error) {
-	res, err := s.c.VolumePrune(ctx, client.VolumePruneOptions{})
+// PruneVolumes removes unused anonymous volumes, like `docker volume prune`,
+// or with all unused named volumes too, like `docker volume prune -a`.
+func (s sdkClient) PruneVolumes(ctx context.Context, all bool) (Pruned, error) {
+	res, err := s.c.VolumePrune(ctx, client.VolumePruneOptions{All: all})
 	if err != nil {
 		return Pruned{}, err
 	}
@@ -223,4 +229,62 @@ func (s sdkClient) PruneNetworks(ctx context.Context) (Pruned, error) {
 		return Pruned{}, err
 	}
 	return Pruned{Count: len(res.Report.NetworksDeleted)}, nil
+}
+
+// PruneContainers removes all stopped containers.
+func (s sdkClient) PruneContainers(ctx context.Context) (Pruned, error) {
+	res, err := s.c.ContainerPrune(ctx, client.ContainerPruneOptions{})
+	if err != nil {
+		return Pruned{}, err
+	}
+	return Pruned{Count: len(res.Report.ContainersDeleted), Reclaimed: res.Report.SpaceReclaimed}, nil
+}
+
+// PruneBuildCache removes build cache no image refers to.
+func (s sdkClient) PruneBuildCache(ctx context.Context) (Pruned, error) {
+	res, err := s.c.BuildCachePrune(ctx, client.BuildCachePruneOptions{})
+	if err != nil {
+		return Pruned{}, err
+	}
+	return Pruned{Count: len(res.Report.CachesDeleted), Reclaimed: res.Report.SpaceReclaimed}, nil
+}
+
+func (s sdkClient) BuildCache(ctx context.Context) (Usage, error) {
+	du, err := s.c.DiskUsage(ctx, client.DiskUsageOptions{BuildCache: true})
+	if err != nil {
+		return Usage{}, err
+	}
+	b := du.BuildCache
+	return Usage{Count: b.TotalCount, Active: b.ActiveCount, Size: b.TotalSize, Reclaimable: b.Reclaimable}, nil
+}
+
+// SystemPruned breaks down what SystemPrune removed.
+type SystemPruned struct {
+	Containers, Networks, Images, BuildCache Pruned
+}
+
+func (p SystemPruned) Reclaimed() uint64 {
+	return p.Containers.Reclaimed + p.Images.Reclaimed + p.BuildCache.Reclaimed
+}
+
+// SystemPrune does what `docker system prune` does: stopped containers,
+// unused networks, dangling images and unused build cache, in that order
+// so each step frees what the next can then remove. Volumes are kept. It
+// stops at the first error and reports what it removed so far.
+func SystemPrune(ctx context.Context, c Client) (SystemPruned, error) {
+	var p SystemPruned
+	var err error
+	if p.Containers, err = c.PruneContainers(ctx); err != nil {
+		return p, fmt.Errorf("containers: %w", err)
+	}
+	if p.Networks, err = c.PruneNetworks(ctx); err != nil {
+		return p, fmt.Errorf("networks: %w", err)
+	}
+	if p.Images, err = c.PruneImages(ctx, false); err != nil {
+		return p, fmt.Errorf("images: %w", err)
+	}
+	if p.BuildCache, err = c.PruneBuildCache(ctx); err != nil {
+		return p, fmt.Errorf("build cache: %w", err)
+	}
+	return p, nil
 }

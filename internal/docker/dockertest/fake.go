@@ -17,7 +17,8 @@ type Fake struct {
 	// Calls records actions as "start <id>", "stop <id>", "restart <id>",
 	// "remove <id>" or "remove --force <id>".
 	// Resource calls record as "rmi <id>", "rmi --force <id>", "rmv <name>",
-	// "rmn <id>" and "prune images|volumes|networks".
+	// "rmn <id>" and "prune <kind>", where kind is images, volumes,
+	// networks, containers or build-cache, with " --all" for prune-all.
 	Calls []string
 	// EventFeeds feeds events by type; "container" exists from the start.
 	EventFeeds map[string]chan docker.Event
@@ -34,7 +35,8 @@ type Fake struct {
 	VolumeUsage docker.Usage
 	NetworkList []docker.Network
 	// PruneResult is returned by every Prune call.
-	PruneResult docker.Pruned
+	PruneResult     docker.Pruned
+	BuildCacheUsage docker.Usage
 
 	statsOpened []string
 }
@@ -191,9 +193,29 @@ func (f *Fake) RemoveVolume(_ context.Context, name string, _ bool) error {
 
 func (f *Fake) RemoveNetwork(_ context.Context, id string) error { return f.record("rmn " + id) }
 
-func (f *Fake) PruneImages(context.Context) (docker.Pruned, error)   { return f.prune("images") }
-func (f *Fake) PruneVolumes(context.Context) (docker.Pruned, error)  { return f.prune("volumes") }
-func (f *Fake) PruneNetworks(context.Context) (docker.Pruned, error) { return f.prune("networks") }
+func (f *Fake) PruneImages(_ context.Context, all bool) (docker.Pruned, error) {
+	if all {
+		return f.prune("images --all")
+	}
+	return f.prune("images")
+}
+
+func (f *Fake) PruneVolumes(_ context.Context, all bool) (docker.Pruned, error) {
+	if all {
+		return f.prune("volumes --all")
+	}
+	return f.prune("volumes")
+}
+
+func (f *Fake) PruneNetworks(context.Context) (docker.Pruned, error)   { return f.prune("networks") }
+func (f *Fake) PruneContainers(context.Context) (docker.Pruned, error) { return f.prune("containers") }
+func (f *Fake) PruneBuildCache(context.Context) (docker.Pruned, error) { return f.prune("build-cache") }
+
+func (f *Fake) BuildCache(context.Context) (docker.Usage, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return f.BuildCacheUsage, f.Err
+}
 
 func (f *Fake) prune(kind string) (docker.Pruned, error) {
 	if err := f.record("prune " + kind); err != nil {

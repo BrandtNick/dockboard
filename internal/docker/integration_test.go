@@ -49,6 +49,11 @@ func TestLiveDaemon(t *testing.T) {
 	for _, v := range vols {
 		t.Logf("  %.40s size=%d refs=%d", v.Name, v.Size, v.RefCount)
 	}
+	bc, err := c.BuildCache(ctx)
+	if err != nil {
+		t.Fatalf("BuildCache: %v", err)
+	}
+	t.Logf("build cache: %+v", bc)
 	nets, err := c.Networks(ctx)
 	if err != nil {
 		t.Fatalf("Networks: %v", err)

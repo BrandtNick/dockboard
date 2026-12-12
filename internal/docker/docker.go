@@ -54,9 +54,13 @@ type Client interface {
 	RemoveImage(ctx context.Context, id string, force bool) error
 	RemoveVolume(ctx context.Context, name string, force bool) error
 	RemoveNetwork(ctx context.Context, id string) error
-	PruneImages(ctx context.Context) (Pruned, error)
-	PruneVolumes(ctx context.Context) (Pruned, error)
+	// PruneImages and PruneVolumes remove more with all; see the sdk docs.
+	PruneImages(ctx context.Context, all bool) (Pruned, error)
+	PruneVolumes(ctx context.Context, all bool) (Pruned, error)
 	PruneNetworks(ctx context.Context) (Pruned, error)
+	PruneContainers(ctx context.Context) (Pruned, error)
+	PruneBuildCache(ctx context.Context) (Pruned, error)
+	BuildCache(ctx context.Context) (Usage, error)
 	Close() error
 }
 
