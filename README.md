@@ -1,5 +1,7 @@
 # dashy
 
+[![CI](https://github.com/BrandtNick/docker-cli-dashy/actions/workflows/ci.yml/badge.svg)](https://github.com/BrandtNick/docker-cli-dashy/actions/workflows/ci.yml)
+
 A themed terminal dashboard for Docker. Watch containers live, read their logs, and clean up images, volumes and networks without leaving the keyboard.
 
 ![dashy demo](demo.gif)
