@@ -3,6 +3,7 @@ package metrics
 import (
 	"slices"
 	"testing"
+	"time"
 )
 
 func TestRingKeepsNewest(t *testing.T) {
@@ -62,5 +63,28 @@ func TestPercent(t *testing.T) {
 		if got := Percent(tc.in); got != tc.want {
 			t.Errorf("Percent(%v) = %q, want %q", tc.in, got, tc.want)
 		}
+	}
+}
+
+func TestAgo(t *testing.T) {
+	now := time.Date(2026, 12, 12, 12, 0, 0, 0, time.UTC)
+	for _, tc := range []struct {
+		d    time.Duration
+		want string
+	}{
+		{10 * time.Second, "just now"},
+		{time.Minute, "1 minute ago"},
+		{45 * time.Minute, "45 minutes ago"},
+		{26 * time.Hour, "1 day ago"},
+		{10 * 24 * time.Hour, "1 week ago"},
+		{40 * 24 * time.Hour, "1 month ago"},
+		{800 * 24 * time.Hour, "2 years ago"},
+	} {
+		if got := Ago(now.Add(-tc.d), now); got != tc.want {
+			t.Errorf("Ago(-%v) = %q, want %q", tc.d, got, tc.want)
+		}
+	}
+	if got := Ago(time.Time{}, now); got != "-" {
+		t.Errorf("zero time = %q, want -", got)
 	}
 }
