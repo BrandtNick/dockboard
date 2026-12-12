@@ -85,6 +85,12 @@ func (c Confirm) View() string {
 func Overlay(bg, fg string, width, height int) string {
 	x := max((width-lipgloss.Width(fg))/2, 0)
 	y := max((height-lipgloss.Height(fg))/2, 0)
+	return OverlayAt(bg, fg, x, y, width, height)
+}
+
+// OverlayAt draws fg with its top-left corner at (x, y) on top of bg, which
+// must be width x height.
+func OverlayAt(bg, fg string, x, y, width, height int) string {
 	canvas := lipgloss.NewCanvas(width, height)
 	canvas.Compose(lipgloss.NewCompositor(
 		lipgloss.NewLayer(bg),
