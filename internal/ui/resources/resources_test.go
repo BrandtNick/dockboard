@@ -64,7 +64,7 @@ func newModel(t *testing.T, f *dockertest.Fake) Model {
 	if err != nil {
 		t.Fatal(err)
 	}
-	m := New(testSpec, f, th).SetSize(80, 12).(Model)
+	m := New(func(theme.Theme) Spec { return testSpec }, f, th).SetSize(80, 12).(Model)
 	next, _ := m.Update(m.load()())
 	return next.(Model)
 }

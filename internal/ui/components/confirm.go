@@ -41,6 +41,8 @@ func (c *Confirm) Open(title, body, yesLabel string) {
 
 func (c Confirm) IsOpen() bool { return c.open }
 
+func (c *Confirm) SetTheme(th theme.Theme) { c.th = th }
+
 func (c Confirm) Update(msg tea.Msg) (Confirm, ConfirmResult) {
 	k, ok := msg.(tea.KeyPressMsg)
 	if !c.open || !ok {

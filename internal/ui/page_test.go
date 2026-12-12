@@ -32,6 +32,11 @@ func (p placeholderPage) FullHelp() [][]key.Binding { return nil }
 
 func (p placeholderPage) CapturingInput() bool { return false }
 
+func (p placeholderPage) SetTheme(th theme.Theme) (page.Page, tea.Cmd) {
+	p.styles = th.Styles
+	return p, nil
+}
+
 func (p placeholderPage) View() string {
 	return lipgloss.Place(p.width, p.height, lipgloss.Center, lipgloss.Center,
 		p.styles.Muted.Render(p.title+" coming soon"))

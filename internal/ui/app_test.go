@@ -41,6 +41,17 @@ func TestQuitKeys(t *testing.T) {
 	}
 }
 
+func TestThemeCycles(t *testing.T) {
+	a := newTestApp(t)
+	names := theme.Names()
+	for i := 1; i <= len(names); i++ {
+		a, _ = press(a, tea.KeyPressMsg{Code: 'T', Text: "T"})
+		if want := names[i%len(names)]; a.theme.Name != want {
+			t.Fatalf("after %d presses theme is %q, want %q", i, a.theme.Name, want)
+		}
+	}
+}
+
 func TestHelpToggle(t *testing.T) {
 	a, _ := press(newTestApp(t), tea.KeyPressMsg{Code: '?', Text: "?"})
 	if !a.help.ShowAll {

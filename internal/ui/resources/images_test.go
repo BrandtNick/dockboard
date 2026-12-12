@@ -19,7 +19,7 @@ func specModel(t *testing.T, spec func(theme.Theme) Spec, f *dockertest.Fake) Mo
 	if err != nil {
 		t.Fatal(err)
 	}
-	m := New(spec(th), f, th).SetSize(110, 12).(Model)
+	m := New(spec, f, th).SetSize(110, 12).(Model)
 	next, _ := m.Update(m.load()())
 	return next.(Model)
 }

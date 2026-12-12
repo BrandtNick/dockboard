@@ -102,6 +102,13 @@ func New(client docker.Client, th theme.Theme, c docker.Container) (Model, tea.C
 	return m, open
 }
 
+// SetTheme restyles the viewer and redraws its lines.
+func (m *Model) SetTheme(th theme.Theme) {
+	m.th = th
+	components.StyleFilterInput(&m.search, th)
+	m.rerender()
+}
+
 // Close stops the log stream.
 func (m Model) Close() { m.cancel() }
 

@@ -7,6 +7,8 @@ import (
 
 	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/x/ansi"
+
+	"github.com/BrandtNick/docker-cli-dashy/internal/theme"
 )
 
 const (
@@ -47,9 +49,20 @@ type Table struct {
 	height  int
 }
 
+// TableStylesFor is the standard table look for a theme.
+func TableStylesFor(th theme.Theme) TableStyles {
+	return TableStyles{
+		Header:     th.Styles.TableHeader,
+		Marker:     lipgloss.NewStyle().Foreground(th.Palette.Primary),
+		SelectedBg: th.Palette.Selection,
+	}
+}
+
 func NewTable(columns []Column, styles TableStyles) Table {
 	return Table{columns: columns, styles: styles}
 }
+
+func (t *Table) SetStyles(s TableStyles) { t.styles = s }
 
 func (t *Table) SetRows(rows [][]Cell) {
 	t.rows = rows

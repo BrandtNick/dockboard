@@ -10,6 +10,7 @@ type keyMap struct {
 	NextTab key.Binding
 	PrevTab key.Binding
 	JumpTab key.Binding
+	Theme   key.Binding
 	Help    key.Binding
 	Quit    key.Binding
 	// ForceQuit works even while a page captures input.
@@ -21,6 +22,7 @@ func defaultKeyMap() keyMap {
 		NextTab:   key.NewBinding(key.WithKeys("tab"), key.WithHelp("tab", "next tab")),
 		PrevTab:   key.NewBinding(key.WithKeys("shift+tab"), key.WithHelp("shift+tab", "prev tab")),
 		JumpTab:   key.NewBinding(key.WithKeys("1", "2", "3", "4"), key.WithHelp("1-4", "go to tab")),
+		Theme:     key.NewBinding(key.WithKeys("T"), key.WithHelp("T", "next theme")),
 		Help:      key.NewBinding(key.WithKeys("?"), key.WithHelp("?", "help")),
 		Quit:      key.NewBinding(key.WithKeys("q", "ctrl+c"), key.WithHelp("q", "quit")),
 		ForceQuit: key.NewBinding(key.WithKeys("ctrl+c")),
@@ -34,7 +36,7 @@ func (k keyMap) ShortHelp() []key.Binding {
 func (k keyMap) FullHelp() [][]key.Binding {
 	return [][]key.Binding{
 		{k.NextTab, k.PrevTab, k.JumpTab},
-		{k.Help, k.Quit},
+		{k.Theme, k.Help, k.Quit},
 	}
 }
 
