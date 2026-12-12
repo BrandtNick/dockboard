@@ -1,12 +1,12 @@
-BIN := bin/dashy
+BIN := bin/dockboard
 
 .PHONY: build run test lint fmt clean
 
 build:
-	go build -o $(BIN) ./cmd/dashy
+	go build -o $(BIN) ./cmd/dockboard
 
 run:
-	go run ./cmd/dashy
+	go run ./cmd/dockboard
 
 test:
 	go test ./...

@@ -8,8 +8,8 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/BrandtNick/docker-cli-dashy/internal/docker"
-	"github.com/BrandtNick/docker-cli-dashy/internal/docker/dockertest"
+	"github.com/BrandtNick/dockboard/internal/docker"
+	"github.com/BrandtNick/dockboard/internal/docker/dockertest"
 )
 
 func confirm(t *testing.T, m Model) Model {

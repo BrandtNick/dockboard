@@ -4,8 +4,8 @@ import (
 	"charm.land/bubbles/v2/key"
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/BrandtNick/docker-cli-dashy/internal/ui/logs"
-	"github.com/BrandtNick/docker-cli-dashy/internal/ui/page"
+	"github.com/BrandtNick/dockboard/internal/ui/logs"
+	"github.com/BrandtNick/dockboard/internal/ui/page"
 )
 
 var logsBack = key.NewBinding(key.WithKeys("esc"))

@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/BrandtNick/docker-cli-dashy/internal/docker/dockertest"
+	"github.com/BrandtNick/dockboard/internal/docker/dockertest"
 )
 
 func exitErr(t *testing.T, code string) error {

@@ -6,7 +6,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/BrandtNick/docker-cli-dashy/internal/docker"
+	"github.com/BrandtNick/dockboard/internal/docker"
 )
 
 // composeTimeout allows for image pulls during compose up.

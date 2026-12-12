@@ -8,10 +8,10 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/BrandtNick/docker-cli-dashy/internal/config"
-	"github.com/BrandtNick/docker-cli-dashy/internal/docker"
-	"github.com/BrandtNick/docker-cli-dashy/internal/theme"
-	"github.com/BrandtNick/docker-cli-dashy/internal/ui"
+	"github.com/BrandtNick/dockboard/internal/config"
+	"github.com/BrandtNick/dockboard/internal/docker"
+	"github.com/BrandtNick/dockboard/internal/theme"
+	"github.com/BrandtNick/dockboard/internal/ui"
 )
 
 func main() {

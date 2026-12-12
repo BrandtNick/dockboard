@@ -6,7 +6,7 @@ import (
 	"io"
 	"sync"
 
-	"github.com/BrandtNick/docker-cli-dashy/internal/docker"
+	"github.com/BrandtNick/dockboard/internal/docker"
 )
 
 type Fake struct {

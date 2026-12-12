@@ -3,8 +3,8 @@ package main
 import (
 	"testing"
 
-	"github.com/BrandtNick/docker-cli-dashy/internal/config"
-	"github.com/BrandtNick/docker-cli-dashy/internal/theme"
+	"github.com/BrandtNick/dockboard/internal/config"
+	"github.com/BrandtNick/dockboard/internal/theme"
 )
 
 func TestPickTheme(t *testing.T) {

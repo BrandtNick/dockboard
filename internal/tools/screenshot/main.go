@@ -21,10 +21,10 @@ import (
 	"github.com/charmbracelet/colorprofile"
 	uv "github.com/charmbracelet/ultraviolet"
 
-	"github.com/BrandtNick/docker-cli-dashy/internal/docker"
-	"github.com/BrandtNick/docker-cli-dashy/internal/docker/dockertest"
-	"github.com/BrandtNick/docker-cli-dashy/internal/theme"
-	"github.com/BrandtNick/docker-cli-dashy/internal/ui"
+	"github.com/BrandtNick/dockboard/internal/docker"
+	"github.com/BrandtNick/dockboard/internal/docker/dockertest"
+	"github.com/BrandtNick/dockboard/internal/theme"
+	"github.com/BrandtNick/dockboard/internal/ui"
 )
 
 const (

@@ -8,10 +8,10 @@ import (
 
 	"charm.land/lipgloss/v2"
 
-	"github.com/BrandtNick/docker-cli-dashy/internal/docker"
-	"github.com/BrandtNick/docker-cli-dashy/internal/metrics"
-	"github.com/BrandtNick/docker-cli-dashy/internal/theme"
-	"github.com/BrandtNick/docker-cli-dashy/internal/ui/components"
+	"github.com/BrandtNick/dockboard/internal/docker"
+	"github.com/BrandtNick/dockboard/internal/metrics"
+	"github.com/BrandtNick/dockboard/internal/theme"
+	"github.com/BrandtNick/dockboard/internal/ui/components"
 )
 
 // Images lists images one row per tag.

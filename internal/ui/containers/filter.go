@@ -6,7 +6,7 @@ import (
 	"charm.land/bubbles/v2/key"
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/BrandtNick/docker-cli-dashy/internal/docker"
+	"github.com/BrandtNick/dockboard/internal/docker"
 )
 
 var (

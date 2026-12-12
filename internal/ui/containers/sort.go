@@ -5,7 +5,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/BrandtNick/docker-cli-dashy/internal/docker"
+	"github.com/BrandtNick/dockboard/internal/docker"
 )
 
 // containerSort is one way to order the list. col is the table column it

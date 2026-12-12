@@ -8,9 +8,9 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/BrandtNick/docker-cli-dashy/internal/docker"
-	"github.com/BrandtNick/docker-cli-dashy/internal/docker/dockertest"
-	"github.com/BrandtNick/docker-cli-dashy/internal/theme"
+	"github.com/BrandtNick/dockboard/internal/docker"
+	"github.com/BrandtNick/dockboard/internal/docker/dockertest"
+	"github.com/BrandtNick/dockboard/internal/theme"
 )
 
 func specModel(t *testing.T, spec func(theme.Theme) Spec, f *dockertest.Fake) Model {

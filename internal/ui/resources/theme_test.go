@@ -3,7 +3,7 @@ package resources
 import (
 	"testing"
 
-	"github.com/BrandtNick/docker-cli-dashy/internal/theme"
+	"github.com/BrandtNick/dockboard/internal/theme"
 )
 
 func TestSetThemeReloadsRows(t *testing.T) {

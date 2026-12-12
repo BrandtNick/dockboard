@@ -1,4 +1,4 @@
-module github.com/BrandtNick/docker-cli-dashy
+module github.com/BrandtNick/dockboard
 
 go 1.27.5
 

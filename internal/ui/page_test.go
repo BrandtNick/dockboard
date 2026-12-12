@@ -5,8 +5,8 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
 
-	"github.com/BrandtNick/docker-cli-dashy/internal/theme"
-	"github.com/BrandtNick/docker-cli-dashy/internal/ui/page"
+	"github.com/BrandtNick/dockboard/internal/theme"
+	"github.com/BrandtNick/dockboard/internal/ui/page"
 )
 
 type placeholderPage struct {

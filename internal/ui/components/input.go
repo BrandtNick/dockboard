@@ -4,7 +4,7 @@ import (
 	"charm.land/bubbles/v2/textinput"
 	"charm.land/lipgloss/v2"
 
-	"github.com/BrandtNick/docker-cli-dashy/internal/theme"
+	"github.com/BrandtNick/dockboard/internal/theme"
 )
 
 // NewFilterInput is the themed "/ " text input used for filters and search.

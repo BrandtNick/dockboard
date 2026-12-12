@@ -10,9 +10,9 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
 
-	"github.com/BrandtNick/docker-cli-dashy/internal/scan"
-	"github.com/BrandtNick/docker-cli-dashy/internal/theme"
-	"github.com/BrandtNick/docker-cli-dashy/internal/ui/components"
+	"github.com/BrandtNick/dockboard/internal/scan"
+	"github.com/BrandtNick/dockboard/internal/theme"
+	"github.com/BrandtNick/dockboard/internal/ui/components"
 )
 
 // scanTimeout allows for the scanner downloading its database on first use.

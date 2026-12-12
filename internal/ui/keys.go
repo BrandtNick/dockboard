@@ -3,7 +3,7 @@ package ui
 import (
 	"charm.land/bubbles/v2/key"
 
-	"github.com/BrandtNick/docker-cli-dashy/internal/ui/page"
+	"github.com/BrandtNick/dockboard/internal/ui/page"
 )
 
 type keyMap struct {

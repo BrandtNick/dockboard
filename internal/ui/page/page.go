@@ -5,7 +5,7 @@ import (
 	"charm.land/bubbles/v2/key"
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/BrandtNick/docker-cli-dashy/internal/theme"
+	"github.com/BrandtNick/dockboard/internal/theme"
 )
 
 // Page is one tab's content. Key presses go only to the active page; every
