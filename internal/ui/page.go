@@ -5,14 +5,8 @@ import (
 	"charm.land/lipgloss/v2"
 
 	"github.com/BrandtNick/docker-cli-dashy/internal/theme"
+	"github.com/BrandtNick/docker-cli-dashy/internal/ui/page"
 )
-
-// page is one tab's content. View renders into exactly width x height cells.
-type page interface {
-	Title() string
-	Update(tea.Msg) (page, tea.Cmd)
-	View(width, height int) string
-}
 
 type placeholderPage struct {
 	title  string
@@ -21,7 +15,9 @@ type placeholderPage struct {
 
 func (p placeholderPage) Title() string { return p.title }
 
-func (p placeholderPage) Update(tea.Msg) (page, tea.Cmd) { return p, nil }
+func (p placeholderPage) Init() tea.Cmd { return nil }
+
+func (p placeholderPage) Update(tea.Msg) (page.Page, tea.Cmd) { return p, nil }
 
 func (p placeholderPage) View(width, height int) string {
 	return lipgloss.Place(width, height, lipgloss.Center, lipgloss.Center,

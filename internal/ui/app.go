@@ -7,13 +7,14 @@ import (
 	"charm.land/lipgloss/v2"
 
 	"github.com/BrandtNick/docker-cli-dashy/internal/theme"
+	"github.com/BrandtNick/docker-cli-dashy/internal/ui/page"
 )
 
 type App struct {
 	theme  theme.Theme
 	keys   keyMap
 	help   help.Model
-	pages  []page
+	pages  []page.Page
 	active int
 	width  int
 	height int
@@ -22,7 +23,7 @@ type App struct {
 func NewApp(th theme.Theme) App {
 	h := help.New()
 	h.Styles = th.Styles.Help
-	var pages []page
+	var pages []page.Page
 	for _, title := range []string{"Containers", "Images", "Volumes", "Networks"} {
 		pages = append(pages, placeholderPage{title: title, styles: th.Styles})
 	}
@@ -30,7 +31,11 @@ func NewApp(th theme.Theme) App {
 }
 
 func (a App) Init() tea.Cmd {
-	return nil
+	cmds := make([]tea.Cmd, 0, len(a.pages))
+	for _, p := range a.pages {
+		cmds = append(cmds, p.Init())
+	}
+	return tea.Batch(cmds...)
 }
 
 func (a App) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
@@ -58,11 +63,18 @@ func (a App) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			}
 			return a, nil
 		}
+		var cmd tea.Cmd
+		a.pages[a.active], cmd = a.pages[a.active].Update(msg)
+		return a, cmd
 	}
 
-	var cmd tea.Cmd
-	a.pages[a.active], cmd = a.pages[a.active].Update(msg)
-	return a, cmd
+	cmds := make([]tea.Cmd, 0, len(a.pages))
+	for i, p := range a.pages {
+		var cmd tea.Cmd
+		a.pages[i], cmd = p.Update(msg)
+		cmds = append(cmds, cmd)
+	}
+	return a, tea.Batch(cmds...)
 }
 
 func (a App) View() tea.View {
