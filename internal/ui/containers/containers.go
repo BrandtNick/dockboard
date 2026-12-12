@@ -52,6 +52,8 @@ type Model struct {
 	// streams is shared between copies of the model; only Update changes it.
 	streams  map[string]*statStream
 	statsGen int
+
+	showPanel bool
 }
 
 func New(client docker.Client, th theme.Theme) Model {
@@ -69,14 +71,15 @@ func New(client docker.Client, th theme.Theme) Model {
 		SelectedBg: th.Palette.Selection,
 	})
 	return Model{
-		client:  client,
-		styles:  th.Styles,
-		palette: th.Palette,
-		keys:    defaultKeyMap(),
-		table:   table,
-		confirm: components.NewConfirm(th),
-		filter:  newFilterInput(th),
-		streams: map[string]*statStream{},
+		client:    client,
+		styles:    th.Styles,
+		palette:   th.Palette,
+		keys:      defaultKeyMap(),
+		table:     table,
+		confirm:   components.NewConfirm(th),
+		filter:    newFilterInput(th),
+		streams:   map[string]*statStream{},
+		showPanel: true,
 	}
 }
 
@@ -139,6 +142,9 @@ func (m Model) Update(msg tea.Msg) (page.Page, tea.Cmd) {
 			return m, m.startFilter()
 		case key.Matches(msg, m.keys.ClearFilter) && m.filterQuery() != "":
 			m.clearFilter()
+		case key.Matches(msg, m.keys.Panel):
+			m.showPanel = !m.showPanel
+			m.layout()
 		case key.Matches(msg, m.keys.Delete):
 			m.askDelete()
 		case key.Matches(msg, m.keys.Shell):
@@ -223,7 +229,7 @@ func (m Model) Selected() (docker.Container, bool) {
 
 func (m Model) SetSize(width, height int) page.Page {
 	m.width, m.height = width, height
-	m.table.SetSize(width, max(height-1, 0)) // last line is the status line
+	m.layout()
 	m.filter.SetWidth(max(width-lipgloss.Width(m.filter.Prompt)-1, 1))
 	return m
 }
@@ -244,12 +250,15 @@ func (m Model) View() string {
 	case len(m.all) == 0:
 		return m.centered(m.styles.Muted.Render("No containers yet. Start one with docker run."))
 	}
-	list := m.table.View()
+	parts := []string{m.table.View()}
 	if len(m.items) == 0 {
-		list = lipgloss.Place(m.width, max(m.height-1, 0), lipgloss.Center, lipgloss.Center,
+		parts[0] = lipgloss.Place(m.width, lipgloss.Height(parts[0]), lipgloss.Center, lipgloss.Center,
 			m.styles.Muted.Render("No containers match \""+m.filter.Value()+"\""))
 	}
-	view := lipgloss.JoinVertical(lipgloss.Left, list, m.bottomLine())
+	if m.panelVisible() {
+		parts = append(parts, m.panelView())
+	}
+	view := lipgloss.JoinVertical(lipgloss.Left, append(parts, m.bottomLine())...)
 	if m.confirm.IsOpen() {
 		return components.Overlay(view, m.confirm.View(), m.width, m.height)
 	}

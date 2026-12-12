@@ -16,6 +16,7 @@ type keyMap struct {
 	Shell       key.Binding
 	Filter      key.Binding
 	ClearFilter key.Binding
+	Panel       key.Binding
 }
 
 func defaultKeyMap() keyMap {
@@ -33,6 +34,7 @@ func defaultKeyMap() keyMap {
 		Shell:       key.NewBinding(key.WithKeys("e"), key.WithHelp("e", "shell")),
 		Filter:      key.NewBinding(key.WithKeys("/"), key.WithHelp("/", "filter")),
 		ClearFilter: key.NewBinding(key.WithKeys("esc"), key.WithHelp("esc", "clear filter")),
+		Panel:       key.NewBinding(key.WithKeys("p"), key.WithHelp("p", "stats panel")),
 	}
 }
 
@@ -45,6 +47,6 @@ func (m Model) FullHelp() [][]key.Binding {
 	return [][]key.Binding{
 		{k.Up, k.Down, k.PageUp, k.PageDown, k.Top, k.Bottom},
 		{k.Start, k.Stop, k.Restart, k.Delete, k.Shell},
-		{k.Filter, k.ClearFilter},
+		{k.Filter, k.ClearFilter, k.Panel},
 	}
 }
