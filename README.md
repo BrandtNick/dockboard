@@ -1,4 +1,4 @@
-# dockboard
+# Dockboard
 
 [![CI](https://github.com/BrandtNick/dockboard/actions/workflows/ci.yml/badge.svg)](https://github.com/BrandtNick/dockboard/actions/workflows/ci.yml)
 
