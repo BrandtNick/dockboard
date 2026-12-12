@@ -252,10 +252,19 @@ func (m *Model) rerender() {
 func (m Model) render(i int) string {
 	l := m.lines[i]
 	p := m.th.Palette
+	current := m.isCurrentMatch(i)
 	var b strings.Builder
-	if l.Stderr {
+	switch {
+	case current:
+		// Point at the line holding the current match; red still means stderr.
+		marker := p.Warning
+		if l.Stderr {
+			marker = p.Error
+		}
+		b.WriteString(lipgloss.NewStyle().Foreground(marker).Bold(true).Render("▶"))
+	case l.Stderr:
 		b.WriteString(lipgloss.NewStyle().Foreground(p.Error).Render("▌"))
-	} else {
+	default:
 		b.WriteString(" ")
 	}
 	if m.timestamps {
@@ -265,7 +274,7 @@ func (m Model) render(i int) string {
 		}
 		b.WriteString(lipgloss.NewStyle().Foreground(p.Muted).Render(ts) + " ")
 	}
-	b.WriteString(m.highlight(cleanText(l.Text), m.isCurrentMatch(i)))
+	b.WriteString(m.highlight(cleanText(l.Text), current))
 	return b.String()
 }
 

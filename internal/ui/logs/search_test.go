@@ -34,6 +34,32 @@ func TestSearchFindsAndCounts(t *testing.T) {
 	}
 }
 
+// markedLines returns the screen lines that carry the current-match marker.
+func markedLines(h *harness) []string {
+	var marked []string
+	for _, line := range strings.Split(h.screen(), "\n") {
+		if strings.HasPrefix(line, "▶") {
+			marked = append(marked, strings.TrimRight(line, " "))
+		}
+	}
+	return marked
+}
+
+func TestCurrentMatchLineMarked(t *testing.T) {
+	h := open(t)
+	h.send("alpha", "beta", "alpha again")
+	h.keys(tea.KeyPressMsg{Code: '/', Text: "/"})
+	h.typeText("alpha")
+	h.keys(enter) // current: "alpha again"
+	if m := markedLines(h); len(m) != 1 || !strings.HasSuffix(m[0], "alpha again") {
+		t.Fatalf("want only the current match's line marked, got %q", m)
+	}
+	h.keys(tea.KeyPressMsg{Code: 'n', Text: "n"}) // wraps to "alpha"
+	if m := markedLines(h); len(m) != 1 || !strings.HasSuffix(m[0], " alpha") {
+		t.Fatalf("marker should move with n, got %q", m)
+	}
+}
+
 func TestNextPrevWrapAround(t *testing.T) {
 	h := open(t)
 	h.send("a x", "b", "c x", "d x")
