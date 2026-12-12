@@ -93,6 +93,23 @@ func TestDroppedColumnIsNotRendered(t *testing.T) {
 	}
 }
 
+func TestSortArrowInHeader(t *testing.T) {
+	tb := testTable(2, 60, 4)
+	tb.SetSort(1, true)
+	header := strings.Split(ansi.Strip(tb.View()), "\n")[0]
+	if !strings.Contains(header, "STATE ▼") || strings.Contains(header, "NAME ▲") {
+		t.Fatalf("header %q should mark only STATE, descending", header)
+	}
+	tb.SetSort(0, false)
+	if header = strings.Split(ansi.Strip(tb.View()), "\n")[0]; !strings.Contains(header, "NAME ▲") {
+		t.Fatalf("header %q should mark NAME ascending", header)
+	}
+	tb.SetSort(-1, false)
+	if header = strings.Split(ansi.Strip(tb.View()), "\n")[0]; strings.ContainsAny(header, "▲▼") {
+		t.Fatalf("header %q should have no arrow", header)
+	}
+}
+
 func TestVisibleRange(t *testing.T) {
 	tb := testTable(20, 40, 6) // 5 visible rows
 	if s, e := tb.VisibleRange(); s != 0 || e != 5 {

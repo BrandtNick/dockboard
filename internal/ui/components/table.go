@@ -47,6 +47,9 @@ type Table struct {
 	offset  int
 	width   int
 	height  int
+	// sortCol is the column marked as sorted, or -1.
+	sortCol  int
+	sortDesc bool
 }
 
 // TableStylesFor is the standard table look for a theme.
@@ -59,8 +62,12 @@ func TableStylesFor(th theme.Theme) TableStyles {
 }
 
 func NewTable(columns []Column, styles TableStyles) Table {
-	return Table{columns: columns, styles: styles}
+	return Table{columns: columns, styles: styles, sortCol: -1}
 }
+
+// SetSort marks column col as sorted, descending or not, with an arrow in
+// its header. A col of -1 removes the mark.
+func (t *Table) SetSort(col int, desc bool) { t.sortCol, t.sortDesc = col, desc }
 
 func (t *Table) SetStyles(s TableStyles) { t.styles = s }
 
@@ -111,7 +118,11 @@ func (t Table) View() string {
 
 	header := make([]Cell, len(t.columns))
 	for i, c := range t.columns {
-		header[i] = Cell{Text: c.Title, Style: t.styles.Header}
+		title := c.Title
+		if i == t.sortCol {
+			title += map[bool]string{false: " ▲", true: " ▼"}[t.sortDesc]
+		}
+		header[i] = Cell{Text: title, Style: t.styles.Header}
 	}
 	lines = append(lines, t.renderRow(header, widths, false))
 
