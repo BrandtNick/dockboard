@@ -36,6 +36,7 @@ type App struct {
 	width   int
 	height  int
 	version string
+	toast   toast
 }
 
 func NewApp(th theme.Theme, client docker.Client) App {
@@ -77,6 +78,11 @@ func (a App) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return a, nil
 	case retryVersionMsg:
 		return a, a.fetchVersion()
+	case clearToastMsg:
+		if msg.id == a.toast.id {
+			a.toast.text = ""
+		}
+		return a, nil
 	case tea.WindowSizeMsg:
 		a.width, a.height = msg.Width, msg.Height
 		a.help.SetWidth(max(msg.Width-2, 0)) // footer has 1 cell of padding per side
@@ -130,7 +136,7 @@ func (a App) View() tea.View {
 		body = a.theme.Styles.Frame.Render(a.pages[a.active].View())
 	}
 
-	v := tea.NewView(lipgloss.JoinVertical(lipgloss.Left, header, body, footer))
+	v := tea.NewView(a.withToast(lipgloss.JoinVertical(lipgloss.Left, header, body, footer)))
 	v.AltScreen = true
 	return v
 }
@@ -150,7 +156,7 @@ func (a App) nextTheme() (App, tea.Cmd) {
 	}
 	a.theme = th
 	a.help.Styles = th.Styles.Help
-	cmds := make([]tea.Cmd, 0, len(a.pages))
+	cmds := []tea.Cmd{a.showToast("Theme: "+th.Name, false)}
 	for i, p := range a.pages {
 		var cmd tea.Cmd
 		a.pages[i], cmd = p.SetTheme(th)

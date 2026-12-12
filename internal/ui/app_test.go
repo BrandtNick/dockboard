@@ -6,6 +6,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
+	"github.com/charmbracelet/x/ansi"
 
 	"github.com/BrandtNick/docker-cli-dashy/internal/docker/dockertest"
 	"github.com/BrandtNick/docker-cli-dashy/internal/theme"
@@ -49,6 +50,27 @@ func TestThemeCycles(t *testing.T) {
 		if want := names[i%len(names)]; a.theme.Name != want {
 			t.Fatalf("after %d presses theme is %q, want %q", i, a.theme.Name, want)
 		}
+	}
+}
+
+func TestThemeSwitchShowsToast(t *testing.T) {
+	m, _ := newTestApp(t).Update(tea.WindowSizeMsg{Width: 80, Height: 24})
+	a, _ := press(m.(App), tea.KeyPressMsg{Code: 'T', Text: "T"})
+	out := ansi.Strip(a.View().Content)
+	if !strings.Contains(out, "Theme: light") {
+		t.Fatalf("expected a toast naming the theme:\n%s", out)
+	}
+	if w, h := lipgloss.Width(a.View().Content), lipgloss.Height(a.View().Content); w != 80 || h != 24 {
+		t.Fatalf("view with toast is %dx%d, want 80x24", w, h)
+	}
+
+	m, _ = a.Update(clearToastMsg{id: a.toast.id - 1})
+	if !strings.Contains(ansi.Strip(m.(App).View().Content), "Theme: light") {
+		t.Fatal("an older toast's timer should not clear a newer toast")
+	}
+	m, _ = a.Update(clearToastMsg{id: a.toast.id})
+	if strings.Contains(ansi.Strip(m.(App).View().Content), "Theme: light") {
+		t.Fatal("toast should clear when its timer fires")
 	}
 }
 
