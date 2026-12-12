@@ -3,37 +3,41 @@ package containers
 import "charm.land/bubbles/v2/key"
 
 type keyMap struct {
-	Up       key.Binding
-	Down     key.Binding
-	PageUp   key.Binding
-	PageDown key.Binding
-	Top      key.Binding
-	Bottom   key.Binding
-	Start    key.Binding
-	Stop     key.Binding
-	Restart  key.Binding
-	Delete   key.Binding
-	Shell    key.Binding
+	Up          key.Binding
+	Down        key.Binding
+	PageUp      key.Binding
+	PageDown    key.Binding
+	Top         key.Binding
+	Bottom      key.Binding
+	Start       key.Binding
+	Stop        key.Binding
+	Restart     key.Binding
+	Delete      key.Binding
+	Shell       key.Binding
+	Filter      key.Binding
+	ClearFilter key.Binding
 }
 
 func defaultKeyMap() keyMap {
 	return keyMap{
-		Up:       key.NewBinding(key.WithKeys("up", "k"), key.WithHelp("↑/k", "up")),
-		Down:     key.NewBinding(key.WithKeys("down", "j"), key.WithHelp("↓/j", "down")),
-		PageUp:   key.NewBinding(key.WithKeys("pgup", "ctrl+u"), key.WithHelp("pgup", "page up")),
-		PageDown: key.NewBinding(key.WithKeys("pgdown", "ctrl+d"), key.WithHelp("pgdn", "page down")),
-		Top:      key.NewBinding(key.WithKeys("home", "g"), key.WithHelp("g", "top")),
-		Bottom:   key.NewBinding(key.WithKeys("end", "G"), key.WithHelp("G", "bottom")),
-		Start:    key.NewBinding(key.WithKeys("s"), key.WithHelp("s", "start")),
-		Stop:     key.NewBinding(key.WithKeys("x"), key.WithHelp("x", "stop")),
-		Restart:  key.NewBinding(key.WithKeys("r"), key.WithHelp("r", "restart")),
-		Delete:   key.NewBinding(key.WithKeys("d"), key.WithHelp("d", "delete")),
-		Shell:    key.NewBinding(key.WithKeys("e"), key.WithHelp("e", "shell")),
+		Up:          key.NewBinding(key.WithKeys("up", "k"), key.WithHelp("↑/k", "up")),
+		Down:        key.NewBinding(key.WithKeys("down", "j"), key.WithHelp("↓/j", "down")),
+		PageUp:      key.NewBinding(key.WithKeys("pgup", "ctrl+u"), key.WithHelp("pgup", "page up")),
+		PageDown:    key.NewBinding(key.WithKeys("pgdown", "ctrl+d"), key.WithHelp("pgdn", "page down")),
+		Top:         key.NewBinding(key.WithKeys("home", "g"), key.WithHelp("g", "top")),
+		Bottom:      key.NewBinding(key.WithKeys("end", "G"), key.WithHelp("G", "bottom")),
+		Start:       key.NewBinding(key.WithKeys("s"), key.WithHelp("s", "start")),
+		Stop:        key.NewBinding(key.WithKeys("x"), key.WithHelp("x", "stop")),
+		Restart:     key.NewBinding(key.WithKeys("r"), key.WithHelp("r", "restart")),
+		Delete:      key.NewBinding(key.WithKeys("d"), key.WithHelp("d", "delete")),
+		Shell:       key.NewBinding(key.WithKeys("e"), key.WithHelp("e", "shell")),
+		Filter:      key.NewBinding(key.WithKeys("/"), key.WithHelp("/", "filter")),
+		ClearFilter: key.NewBinding(key.WithKeys("esc"), key.WithHelp("esc", "clear filter")),
 	}
 }
 
 func (m Model) ShortHelp() []key.Binding {
-	return []key.Binding{m.keys.Start, m.keys.Stop, m.keys.Restart, m.keys.Delete, m.keys.Shell}
+	return []key.Binding{m.keys.Start, m.keys.Stop, m.keys.Restart, m.keys.Delete, m.keys.Shell, m.keys.Filter}
 }
 
 func (m Model) FullHelp() [][]key.Binding {
@@ -41,5 +45,6 @@ func (m Model) FullHelp() [][]key.Binding {
 	return [][]key.Binding{
 		{k.Up, k.Down, k.PageUp, k.PageDown, k.Top, k.Bottom},
 		{k.Start, k.Stop, k.Restart, k.Delete, k.Shell},
+		{k.Filter, k.ClearFilter},
 	}
 }

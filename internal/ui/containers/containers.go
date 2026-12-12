@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"charm.land/bubbles/v2/key"
+	"charm.land/bubbles/v2/textinput"
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
 
@@ -42,6 +43,10 @@ type Model struct {
 	confirm       components.Confirm
 	pendingDelete docker.Container
 	forceDelete   bool
+
+	all       []docker.Container // everything from the daemon; items is the filtered view
+	filter    textinput.Model
+	filtering bool
 }
 
 func New(client docker.Client, th theme.Theme) Model {
@@ -62,12 +67,13 @@ func New(client docker.Client, th theme.Theme) Model {
 		keys:    defaultKeyMap(),
 		table:   table,
 		confirm: components.NewConfirm(th),
+		filter:  newFilterInput(th),
 	}
 }
 
 func (m Model) Title() string { return "Containers" }
 
-func (m Model) CapturingInput() bool { return m.confirm.IsOpen() }
+func (m Model) CapturingInput() bool { return m.confirm.IsOpen() || m.filtering }
 
 func (m Model) Init() tea.Cmd {
 	return tea.Batch(m.load(), m.startStream(), fallbackTick())
@@ -113,7 +119,14 @@ func (m Model) Update(msg tea.Msg) (page.Page, tea.Cmd) {
 		if m.confirm.IsOpen() {
 			return m, m.handleConfirm(msg)
 		}
+		if m.filtering {
+			return m, m.updateFilter(msg)
+		}
 		switch {
+		case key.Matches(msg, m.keys.Filter):
+			return m, m.startFilter()
+		case key.Matches(msg, m.keys.ClearFilter) && m.filterQuery() != "":
+			m.clearFilter()
 		case key.Matches(msg, m.keys.Delete):
 			m.askDelete()
 		case key.Matches(msg, m.keys.Shell):
@@ -141,9 +154,15 @@ func (m Model) Update(msg tea.Msg) (page.Page, tea.Cmd) {
 	return m, nil
 }
 
-// setItems replaces the list and keeps the same container selected if it
-// still exists.
+// setItems replaces the list from the daemon and reapplies the filter.
 func (m *Model) setItems(items []docker.Container) {
+	m.all = items
+	m.applyFilter()
+}
+
+// showItems puts items in the table and keeps the same container selected
+// if it is still shown.
+func (m *Model) showItems(items []docker.Container) {
 	selectedID := ""
 	if c, ok := m.Selected(); ok {
 		selectedID = c.ID
@@ -183,6 +202,7 @@ func (m Model) Selected() (docker.Container, bool) {
 func (m Model) SetSize(width, height int) page.Page {
 	m.width, m.height = width, height
 	m.table.SetSize(width, max(height-1, 0)) // last line is the status line
+	m.filter.SetWidth(max(width-lipgloss.Width(m.filter.Prompt)-1, 1))
 	return m
 }
 
@@ -199,10 +219,15 @@ func (m Model) View() string {
 		))
 	case !m.loaded:
 		return m.centered(m.styles.Muted.Render("Loading containers…"))
-	case len(m.items) == 0:
+	case len(m.all) == 0:
 		return m.centered(m.styles.Muted.Render("No containers yet. Start one with docker run."))
 	}
-	view := lipgloss.JoinVertical(lipgloss.Left, m.table.View(), m.statusView())
+	list := m.table.View()
+	if len(m.items) == 0 {
+		list = lipgloss.Place(m.width, max(m.height-1, 0), lipgloss.Center, lipgloss.Center,
+			m.styles.Muted.Render("No containers match \""+m.filter.Value()+"\""))
+	}
+	view := lipgloss.JoinVertical(lipgloss.Left, list, m.bottomLine())
 	if m.confirm.IsOpen() {
 		return components.Overlay(view, m.confirm.View(), m.width, m.height)
 	}
