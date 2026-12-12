@@ -4,30 +4,15 @@ import (
 	"strings"
 
 	"charm.land/bubbles/v2/key"
-	"charm.land/bubbles/v2/textinput"
 	tea "charm.land/bubbletea/v2"
-	"charm.land/lipgloss/v2"
 
 	"github.com/BrandtNick/docker-cli-dashy/internal/docker"
-	"github.com/BrandtNick/docker-cli-dashy/internal/theme"
 )
 
 var (
 	filterAccept = key.NewBinding(key.WithKeys("enter"))
 	filterCancel = key.NewBinding(key.WithKeys("esc"))
 )
-
-func newFilterInput(th theme.Theme) textinput.Model {
-	ti := textinput.New()
-	ti.Prompt = "/ "
-	ti.Placeholder = "filter by name or image"
-	st := textinput.DefaultStyles(true)
-	st.Focused.Prompt = lipgloss.NewStyle().Foreground(th.Palette.Primary)
-	st.Focused.Text = lipgloss.NewStyle().Foreground(th.Palette.Text)
-	st.Focused.Placeholder = lipgloss.NewStyle().Foreground(th.Palette.Muted)
-	ti.SetStyles(st)
-	return ti
-}
 
 func (m *Model) startFilter() tea.Cmd {
 	m.filtering = true
