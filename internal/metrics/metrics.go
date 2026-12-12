@@ -1,7 +1,10 @@
 // Package metrics holds sample history and number formatting for charts.
 package metrics
 
-import "fmt"
+import (
+	"fmt"
+	"time"
+)
 
 // Ring keeps the most recent samples, dropping the oldest when full.
 type Ring struct {
@@ -69,4 +72,33 @@ func Percent(p float64) string {
 		return fmt.Sprintf("%.1f%%", p)
 	}
 	return fmt.Sprintf("%.0f%%", p)
+}
+
+// Ago formats how long before now t was, in the largest whole unit:
+// "just now", "5 minutes ago", "3 days ago", "2 years ago".
+func Ago(t, now time.Time) string {
+	if t.IsZero() {
+		return "-"
+	}
+	d := now.Sub(t)
+	units := []struct {
+		size time.Duration
+		name string
+	}{
+		{365 * 24 * time.Hour, "year"},
+		{30 * 24 * time.Hour, "month"},
+		{7 * 24 * time.Hour, "week"},
+		{24 * time.Hour, "day"},
+		{time.Hour, "hour"},
+		{time.Minute, "minute"},
+	}
+	for _, u := range units {
+		if n := int(d / u.size); n >= 1 {
+			if n == 1 {
+				return "1 " + u.name + " ago"
+			}
+			return fmt.Sprintf("%d %ss ago", n, u.name)
+		}
+	}
+	return "just now"
 }
